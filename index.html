@@ -17,7 +17,6 @@
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
     }
 
-    /* Ambient blurred fill for landscape/aspect mismatches */
     #backdrop-blur {
       position: absolute; inset: -24px; z-index: 0;
       background-size: cover; background-position: center;
@@ -85,11 +84,22 @@
     .icon-btn:active { transform: scale(0.92); }
     .icon-btn.hidden { display: none; }
 
-    /* Right-edge engagement rail */
-    .engage-rail {
-      position: absolute; right: 12px; bottom: 104px; z-index: 1001;
-      display: flex; flex-direction: column; align-items: center; gap: 10px;
+    .show-btn {
+      height: 30px; padding: 0 11px; border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(18,18,22,0.72); color: #fff; font-size: 10px; font-weight: 800;
+      text-transform: uppercase; letter-spacing: 0.5px; cursor: pointer;
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
     }
+    .show-btn:active { transform: scale(0.94); }
+    .show-btn.hidden { display: none; }
+
+    .engage-rail {
+      position: absolute; right: 12px; bottom: 92px; z-index: 1001;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      transition: bottom 0.35s ease;
+    }
+    .engage-rail.shifted { bottom: 26px; }
     .rail-btn {
       width: 40px; height: 40px; border-radius: 50%;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -100,15 +110,6 @@
     .rail-btn.liked { background: rgba(255, 45, 85, 0.35); border-color: var(--accent); }
     .rail-count { font-size: 9px; font-weight: 800; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,0.9); margin-top: -6px; }
 
-    /* Curiosity teaser pill above CTA */
-    .teaser-pill {
-      position: absolute; bottom: 82px; left: 14px; z-index: 1000;
-      padding: 4px 10px; border-radius: 999px; font-size: 10px; font-weight: 700;
-      color: rgba(255,255,255,0.95); pointer-events: none;
-      box-shadow: 0 6px 16px rgba(0,0,0,0.45);
-      transition: opacity 0.3s ease;
-    }
-
     .toast {
       position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0.92);
       z-index: 2000; padding: 10px 16px; border-radius: 14px;
@@ -117,18 +118,24 @@
     }
     .toast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 
-    .bottom-mask { position: absolute; bottom: 0; left: 0; width: 100%; height: 120px; background: linear-gradient(to top, rgba(0,0,0,0.78) 0%, transparent 100%); z-index: 999; pointer-events: none; }
+    .bottom-mask {
+      position: absolute; bottom: 0; left: 0; width: 100%; height: 120px;
+      background: linear-gradient(to top, rgba(0,0,0,0.78) 0%, transparent 100%);
+      z-index: 999; pointer-events: none; transition: opacity 0.35s ease;
+    }
+    .bottom-mask.hidden { opacity: 0; }
 
     .cta-banner {
       position: absolute; bottom: calc(env(safe-area-inset-bottom, 4px) + 10px); left: 14px; right: 14px;
       border-radius: 13px; padding: 8px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
       z-index: 1000; text-decoration: none; pointer-events: none; opacity: 0.55; filter: saturate(0.75);
       box-shadow: 0 10px 24px rgba(0,0,0,0.65);
-      transition: transform 0.16s, background 0.2s, opacity 0.35s, filter 0.35s;
+      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), background 0.2s, opacity 0.35s, filter 0.35s;
       transform: translateY(120px); animation: slideUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.3s forwards;
     }
     .cta-banner.unlocked { pointer-events: auto; opacity: 1; filter: saturate(1); box-shadow: 0 12px 26px rgba(0,0,0,0.72), 0 0 14px var(--accent-glow); border-color: rgba(255,255,255,0.24); }
     .cta-banner.unlocked:active { transform: scale(0.97) !important; background: rgba(40, 40, 46, 0.72); }
+    .cta-banner.auto-hidden { animation: none; transform: translateY(150px); opacity: 0; pointer-events: none; }
     .cta-text { flex: 1; min-width: 0; text-shadow: 0 1px 3px rgba(0,0,0,0.65); }
     .cta-text p { margin: 0; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .cta-title { font-size: 13px; font-weight: 800; letter-spacing: -0.2px; }
@@ -144,13 +151,6 @@
       background: linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,0.45) 50%, rgba(255,255,255,0) 100%);
       transform: skewX(-25deg); animation: shimmer 2.8s infinite;
     }
-
-    .dismissed-pill {
-      position: fixed; bottom: calc(env(safe-area-inset-bottom, 6px) + 12px); right: 14px; z-index: 1002;
-      padding: 6px 12px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #fff;
-      cursor: pointer; display: none;
-    }
-    .dismissed-pill.show { display: block; }
 
     .progress-bg { position: absolute; bottom: 0; left: 0; width: 100%; height: 3px; background: rgba(255, 255, 255, 0.18); z-index: 1001; pointer-events: none; }
     .progress-bar { height: 100%; width: 0%; background: var(--accent); transition: width 0.1s linear; box-shadow: 0 0 12px var(--accent); }
@@ -185,20 +185,17 @@
         <div class="live-badge"><span class="live-dot"></span><span id="live-count">LIVE</span></div>
       </div>
       <button class="icon-btn hidden" id="mute-btn" type="button" aria-label="Dźwięk">🔇</button>
-      <button class="icon-btn hidden" id="close-btn" type="button" aria-label="Zamknij">✕</button>
+      <button class="show-btn hidden" id="show-btn" type="button">Pokaż</button>
     </div>
   </div>
 
-  <div class="engage-rail">
+  <div class="engage-rail" id="engage-rail">
     <button class="rail-btn glass-panel" id="like-btn" type="button" aria-label="Polub">♥</button>
     <span class="rail-count" id="like-count">1,4k</span>
-    <button class="rail-btn glass-panel" id="next-hook-btn" type="button" aria-label="Więcej">✦</button>
-    <span class="rail-count">VIP</span>
   </div>
 
-  <div class="teaser-pill glass-panel" id="teaser-pill">3 nowe osoby odpowiedziały</div>
   <div class="toast glass-panel" id="toast"></div>
-  <div class="bottom-mask"></div>
+  <div class="bottom-mask" id="bottom-mask"></div>
 
   <a class="cta-banner glass-panel" id="cta-banner" href="#" target="_top" rel="noopener noreferrer">
     <div class="cta-text">
@@ -208,7 +205,6 @@
     <div class="cta-button" id="cta-btn">Otwórz</div>
   </a>
 
-  <button class="dismissed-pill glass-panel" id="reopen-btn" type="button">Pokaż ofertę</button>
   <div class="progress-bg"><div class="progress-bar" id="progress-bar"></div></div>
 
   <script>
@@ -221,14 +217,6 @@
       { brand: "Randki Teraz", sub: "Aplikacja", title: "Ktoś Jest Online W Pobliżu", score: "4.7 (15,2 tys.)", btnText: "Zainstaluj", accent: "#FF453A", glow: "rgba(255,69,58,0.45)", icon: "⚡️" },
       { brand: "AfterHours PL", sub: "Sieć Reklamowa", title: "Tylko Dla Dorosłych", score: "4.8 (6,3 tys.)", btnText: "Zobacz", accent: "#FF9F0A", glow: "rgba(255,159,10,0.45)", icon: "🌙" },
       { brand: "Velvet Live", sub: "Premium", title: "Prywatne Pokoje Wideo", score: "4.9 (21,0 tys.)", btnText: "Dołącz", accent: "#E83E8C", glow: "rgba(232,62,140,0.45)", icon: "🥂" }
-    ];
-
-    const teaserHooks = [
-      "3 nowe osoby odpowiedziały",
-      "Ktoś właśnie otworzył Twój profil",
-      "Dostęp VIP kończy się za chwilę",
-      "Nowy pokój na żywo • 18+",
-      "Sprawdź ukryte wiadomości"
     ];
 
     const appStoreLinks = [
@@ -259,26 +247,25 @@
     const badge = document.getElementById('ad-badge-text');
     const progressBar = document.getElementById('progress-bar');
     const ctaBanner = document.getElementById('cta-banner');
+    const bottomMask = document.getElementById('bottom-mask');
+    const engageRail = document.getElementById('engage-rail');
     const mediaContainer = document.getElementById('media-container');
     const skeleton = document.getElementById('skeleton');
     const backdrop = document.getElementById('backdrop-blur');
     const muteBtn = document.getElementById('mute-btn');
-    const closeBtn = document.getElementById('close-btn');
-    const reopenBtn = document.getElementById('reopen-btn');
-    const teaserPill = document.getElementById('teaser-pill');
+    const showBtn = document.getElementById('show-btn');
     const toast = document.getElementById('toast');
     const likeBtn = document.getElementById('like-btn');
     const likeCount = document.getElementById('like-count');
-    const nextHookBtn = document.getElementById('next-hook-btn');
 
     ctaBanner.setAttribute('href', randomApp);
 
     let isUnlocked = false;
     let timerFinished = false;
+    let autoHidden = false;
     let lastRenderedUrl = "";
     let likes = Math.floor(Math.random() * 2400) + 600;
     let liked = false;
-    let hookIdx = 0;
 
     likeCount.innerText = (likes / 1000).toFixed(1).replace(".", ",") + "k";
 
@@ -301,8 +288,15 @@
       if (!isUnlocked) {
         isUnlocked = true;
         ctaBanner.classList.add("unlocked");
-        closeBtn.classList.remove("hidden");
       }
+    }
+
+    function setBannerHidden(hidden) {
+      autoHidden = hidden;
+      ctaBanner.classList.toggle("auto-hidden", hidden);
+      bottomMask.classList.toggle("hidden", hidden);
+      engageRail.classList.toggle("shifted", hidden);
+      showBtn.classList.toggle("hidden", !hidden);
     }
 
     function showMediaError(msg) {
@@ -378,7 +372,6 @@
       if (document.visibilityState === "visible") syncFirebaseMedia();
     });
 
-    // Engagement interactions
     likeBtn.addEventListener("click", () => {
       liked = !liked;
       likes += liked ? 1 : -1;
@@ -387,31 +380,13 @@
       showToast(liked ? "Dodano do ulubionych" : "Usunięto z ulubionych");
     });
 
-    nextHookBtn.addEventListener("click", () => {
-      hookIdx = (hookIdx + 1) % teaserHooks.length;
-      teaserPill.innerText = teaserHooks[hookIdx];
-      showToast("Zaktualizowano status VIP");
-    });
-
-    setInterval(() => {
-      hookIdx = (hookIdx + 1) % teaserHooks.length;
-      teaserPill.innerText = teaserHooks[hookIdx];
-    }, 4000);
-
-    closeBtn.addEventListener("click", () => {
-      ctaBanner.style.display = "none";
-      teaserPill.style.opacity = "0";
-      reopenBtn.classList.add("show");
-    });
-
-    reopenBtn.addEventListener("click", () => {
-      reopenBtn.classList.remove("show");
-      ctaBanner.style.display = "flex";
-      teaserPill.style.opacity = "1";
+    showBtn.addEventListener("click", () => {
+      setBannerHidden(false);
     });
 
     const UNLOCK_DELAY = 5;
     const AD_DURATION = 15;
+    const HIDE_AFTER_SEC = 10;
     let currentSec = 0;
 
     const interval = setInterval(() => {
@@ -429,6 +404,7 @@
       }
 
       if (currentSec >= UNLOCK_DELAY) unlockBanner();
+      if (currentSec >= HIDE_AFTER_SEC && !autoHidden) setBannerHidden(true);
       if (currentSec >= AD_DURATION) clearInterval(interval);
     }, 100);
 
