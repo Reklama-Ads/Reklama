@@ -9,10 +9,11 @@
   <style>
     :root { --accent: #FF2D55; --accent-glow: rgba(255, 45, 85, 0.45); }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    body, html { margin: 0; padding: 0; background-color: #050507; width: 100vw; height: 100vh; height: 100dvh; display: flex; align-items: center; justify-content: center; overflow: hidden; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    body, html { margin: 0; padding: 0; background-color: #050507; width: 100vw; height: 100vh; height: 100dvh; display: flex; align-items: center; justify-content: center; overflow: hidden; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif; }
 
     #media-container { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; }
     #media-container img, #media-container video { width: 100%; height: 100%; object-fit: cover; transform: translateZ(0); pointer-events: none; }
+    .media-error { position: relative; z-index: 2; color: #fff; padding: 20px; text-align: center; font-size: 13px; line-height: 1.4; word-break: break-word; max-width: 90%; }
 
     .glass-panel { background: rgba(18, 18, 22, 0.56); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1px solid rgba(255, 255, 255, 0.16); }
     .top-bar { position: absolute; top: 0; left: 0; width: 100%; padding: calc(env(safe-area-inset-top, 12px) + 10px) 14px 28px; display: flex; justify-content: space-between; align-items: flex-start; z-index: 1000; pointer-events: none; background: linear-gradient(to bottom, rgba(0,0,0,0.72) 0%, transparent 100%); opacity: 0; animation: fadeInFast 0.25s ease 0.08s forwards; }
@@ -143,14 +144,25 @@
       }
     }
 
-    const isVideo = /\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(MEDIA_SRC);
-    if (isVideo) {
-      mediaContainer.innerHTML = `<video src="${MEDIA_SRC}" playsinline webkit-playsinline autoplay muted preload="auto" fetchpriority="high"></video>`;
+    function showMediaError(msg) {
+      mediaContainer.innerHTML = `<div class="media-error">${msg}</div>`;
+    }
+
+    const cleanSrc = String(MEDIA_SRC || "").trim();
+    const isVideo = /\.(mp4|webm|ogg|mov|m4v)(\?|#|$)/i.test(cleanSrc);
+
+    if (!cleanSrc || cleanSrc.includes("__MEDIA_SRC__")) {
+      showMediaError("Brak linku mediów (MEDIA_SRC)");
+    } else if (isVideo) {
+      mediaContainer.innerHTML = `<video src="${cleanSrc}" playsinline webkit-playsinline autoplay muted loop preload="auto" fetchpriority="high"></video>`;
       const vid = mediaContainer.querySelector('video');
+      vid.onerror = () => showMediaError("Błąd wideo: " + cleanSrc);
       vid.onloadeddata = () => { const p = vid.play(); if (p !== undefined) p.catch(() => {}); };
       vid.onended = () => { vid.play().catch(() => {}); };
     } else {
-      mediaContainer.innerHTML = `<img src="${MEDIA_SRC}" fetchpriority="high" />`;
+      mediaContainer.innerHTML = `<img src="${cleanSrc}" fetchpriority="high" />`;
+      const img = mediaContainer.querySelector('img');
+      img.onerror = () => showMediaError("Błąd zdjęcia: " + cleanSrc);
     }
 
     let currentSec = 0;
