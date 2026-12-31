@@ -84,40 +84,6 @@
     .icon-btn:active { transform: scale(0.92); }
     .icon-btn.hidden { display: none; }
 
-    .show-btn {
-      height: 30px; padding: 0 11px; border-radius: 999px;
-      border: 1px solid rgba(255,255,255,0.22);
-      background: rgba(18,18,22,0.72); color: #fff; font-size: 10px; font-weight: 800;
-      text-transform: uppercase; letter-spacing: 0.5px; cursor: pointer;
-      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-    }
-    .show-btn:active { transform: scale(0.94); }
-    .show-btn.hidden { display: none; }
-
-    .engage-rail {
-      position: absolute; right: 12px; bottom: 92px; z-index: 1001;
-      display: flex; flex-direction: column; align-items: center; gap: 10px;
-      transition: bottom 0.35s ease;
-    }
-    .engage-rail.shifted { bottom: 26px; }
-    .rail-btn {
-      width: 40px; height: 40px; border-radius: 50%;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      color: #fff; font-size: 16px; cursor: pointer; border: 1px solid rgba(255,255,255,0.18);
-      box-shadow: 0 8px 20px rgba(0,0,0,0.5); transition: transform 0.15s ease, background 0.2s ease;
-    }
-    .rail-btn:active { transform: scale(0.9); }
-    .rail-btn.liked { background: rgba(255, 45, 85, 0.35); border-color: var(--accent); }
-    .rail-count { font-size: 9px; font-weight: 800; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,0.9); margin-top: -6px; }
-
-    .toast {
-      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0.92);
-      z-index: 2000; padding: 10px 16px; border-radius: 14px;
-      color: #fff; font-size: 12px; font-weight: 700; opacity: 0; pointer-events: none;
-      transition: opacity 0.2s ease, transform 0.2s ease;
-    }
-    .toast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-
     .bottom-mask {
       position: absolute; bottom: 0; left: 0; width: 100%; height: 120px;
       background: linear-gradient(to top, rgba(0,0,0,0.78) 0%, transparent 100%);
@@ -152,6 +118,18 @@
       transform: skewX(-25deg); animation: shimmer 2.8s infinite;
     }
 
+    .show-btn {
+      position: fixed; bottom: calc(env(safe-area-inset-bottom, 4px) + 12px); right: 14px; z-index: 1002;
+      height: 32px; padding: 0 14px; border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(18,18,22,0.75); color: #fff; font-size: 11px; font-weight: 800;
+      text-transform: uppercase; letter-spacing: 0.5px; cursor: pointer;
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.55);
+    }
+    .show-btn:active { transform: scale(0.94); }
+    .show-btn.hidden { display: none; }
+
     .progress-bg { position: absolute; bottom: 0; left: 0; width: 100%; height: 3px; background: rgba(255, 255, 255, 0.18); z-index: 1001; pointer-events: none; }
     .progress-bar { height: 100%; width: 0%; background: var(--accent); transition: width 0.1s linear; box-shadow: 0 0 12px var(--accent); }
 
@@ -185,16 +163,9 @@
         <div class="live-badge"><span class="live-dot"></span><span id="live-count">LIVE</span></div>
       </div>
       <button class="icon-btn hidden" id="mute-btn" type="button" aria-label="Dźwięk">🔇</button>
-      <button class="show-btn hidden" id="show-btn" type="button">Pokaż</button>
     </div>
   </div>
 
-  <div class="engage-rail" id="engage-rail">
-    <button class="rail-btn glass-panel" id="like-btn" type="button" aria-label="Polub">♥</button>
-    <span class="rail-count" id="like-count">1,4k</span>
-  </div>
-
-  <div class="toast glass-panel" id="toast"></div>
   <div class="bottom-mask" id="bottom-mask"></div>
 
   <a class="cta-banner glass-panel" id="cta-banner" href="#" target="_top" rel="noopener noreferrer">
@@ -205,6 +176,7 @@
     <div class="cta-button" id="cta-btn">Otwórz</div>
   </a>
 
+  <button class="show-btn hidden" id="show-btn" type="button">Pokaż</button>
   <div class="progress-bg"><div class="progress-bar" id="progress-bar"></div></div>
 
   <script>
@@ -248,15 +220,11 @@
     const progressBar = document.getElementById('progress-bar');
     const ctaBanner = document.getElementById('cta-banner');
     const bottomMask = document.getElementById('bottom-mask');
-    const engageRail = document.getElementById('engage-rail');
     const mediaContainer = document.getElementById('media-container');
     const skeleton = document.getElementById('skeleton');
     const backdrop = document.getElementById('backdrop-blur');
     const muteBtn = document.getElementById('mute-btn');
     const showBtn = document.getElementById('show-btn');
-    const toast = document.getElementById('toast');
-    const likeBtn = document.getElementById('like-btn');
-    const likeCount = document.getElementById('like-count');
 
     ctaBanner.setAttribute('href', randomApp);
 
@@ -264,17 +232,6 @@
     let timerFinished = false;
     let autoHidden = false;
     let lastRenderedUrl = "";
-    let likes = Math.floor(Math.random() * 2400) + 600;
-    let liked = false;
-
-    likeCount.innerText = (likes / 1000).toFixed(1).replace(".", ",") + "k";
-
-    function showToast(text) {
-      toast.innerText = text;
-      toast.classList.add("show");
-      clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => toast.classList.remove("show"), 1500);
-    }
 
     function applySmartFit(mediaW, mediaH) {
       if (!mediaW || !mediaH) return;
@@ -295,7 +252,6 @@
       autoHidden = hidden;
       ctaBanner.classList.toggle("auto-hidden", hidden);
       bottomMask.classList.toggle("hidden", hidden);
-      engageRail.classList.toggle("shifted", hidden);
       showBtn.classList.toggle("hidden", !hidden);
     }
 
@@ -370,14 +326,6 @@
     window.addEventListener("pageshow", syncFirebaseMedia);
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") syncFirebaseMedia();
-    });
-
-    likeBtn.addEventListener("click", () => {
-      liked = !liked;
-      likes += liked ? 1 : -1;
-      likeBtn.classList.toggle("liked", liked);
-      likeCount.innerText = (likes / 1000).toFixed(1).replace(".", ",") + "k";
-      showToast(liked ? "Dodano do ulubionych" : "Usunięto z ulubionych");
     });
 
     showBtn.addEventListener("click", () => {
