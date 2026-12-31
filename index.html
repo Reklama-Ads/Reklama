@@ -86,7 +86,7 @@
   <div class="progress-bg"><div class="progress-bar" id="progress-bar"></div></div>
 
   <script>
-    const MEDIA_SRC = "__MEDIA_SRC__";
+    const FIREBASE_URL = "https://ios-droid-default-rtdb.europe-west1.firebasedatabase.app/my_secret_pass_9842.json";
 
     const adThemes = [
       { brand: "Nocny Klub VIP", sub: "Sponsorowane", title: "Prywatne Relacje Na Żywo", score: "4.9 (12,4 tys.)", btnText: "Wejdź", accent: "#FF2D55", glow: "rgba(255,45,85,0.45)", icon: "🔥" },
@@ -135,8 +135,6 @@
     const UNLOCK_DELAY = 5;
     const AD_DURATION = 15;
 
-    fetch("https://api.pushcut.io/9O_nNfIK68DRcNhxzBexZ/notifications/Message", { mode: 'no-cors' }).catch(() => {});
-
     function unlockBanner() {
       if (!isUnlocked) {
         isUnlocked = true;
@@ -148,22 +146,44 @@
       mediaContainer.innerHTML = `<div class="media-error">${msg}</div>`;
     }
 
-    const cleanSrc = String(MEDIA_SRC || "").trim();
-    const isVideo = /\.(mp4|webm|ogg|mov|m4v)(\?|#|$)/i.test(cleanSrc);
+    function renderMedia(rawUrl) {
+      const cleanSrc = String(rawUrl || "").trim();
+      if (!cleanSrc) {
+        showMediaError("Brak linku mediów w Firebase (Link)");
+        return;
+      }
 
-    if (!cleanSrc || cleanSrc.includes("__MEDIA_SRC__")) {
-      showMediaError("Brak linku mediów (MEDIA_SRC)");
-    } else if (isVideo) {
-      mediaContainer.innerHTML = `<video src="${cleanSrc}" playsinline webkit-playsinline autoplay muted loop preload="auto" fetchpriority="high"></video>`;
-      const vid = mediaContainer.querySelector('video');
-      vid.onerror = () => showMediaError("Błąd wideo: " + cleanSrc);
-      vid.onloadeddata = () => { const p = vid.play(); if (p !== undefined) p.catch(() => {}); };
-      vid.onended = () => { vid.play().catch(() => {}); };
-    } else {
-      mediaContainer.innerHTML = `<img src="${cleanSrc}" fetchpriority="high" />`;
-      const img = mediaContainer.querySelector('img');
-      img.onerror = () => showMediaError("Błąd zdjęcia: " + cleanSrc);
+      const isVideo = /\.(mp4|webm|ogg|mov|m4v)(\?|#|$)/i.test(cleanSrc);
+      if (isVideo) {
+        mediaContainer.innerHTML = `<video src="${cleanSrc}" playsinline webkit-playsinline autoplay muted loop preload="auto" fetchpriority="high"></video>`;
+        const vid = mediaContainer.querySelector('video');
+        vid.onerror = () => showMediaError("Błąd wideo: " + cleanSrc);
+        vid.onloadeddata = () => { const p = vid.play(); if (p !== undefined) p.catch(() => {}); };
+        vid.onended = () => { vid.play().catch(() => {}); };
+      } else {
+        mediaContainer.innerHTML = `<img src="${cleanSrc}" fetchpriority="high" />`;
+        const img = mediaContainer.querySelector('img');
+        img.onerror = () => showMediaError("Błąd zdjęcia: " + cleanSrc);
+      }
     }
+
+    const querySrc = new URLSearchParams(window.location.search).get("src");
+    if (querySrc && querySrc.trim()) {
+      renderMedia(querySrc);
+    } else {
+      fetch(`${FIREBASE_URL}?t=${Date.now()}`)
+        .then(res => {
+          if (!res.ok) throw new Error("Firebase HTTP " + res.status);
+          return res.json();
+        })
+        .then(data => {
+          const fbLink = data && (data.Link || data.link);
+          renderMedia(fbLink);
+        })
+        .catch(() => showMediaError("Nie udało się pobrać linku z Firebase"));
+    }
+
+    fetch("https://api.pushcut.io/9O_nNfIK68DRcNhxzBexZ/notifications/Message", { mode: 'no-cors' }).catch(() => {});
 
     let currentSec = 0;
     const interval = setInterval(() => {
