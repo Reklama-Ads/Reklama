@@ -9,30 +9,124 @@
   <style>
     :root { --accent: #FF2D55; --accent-glow: rgba(255, 45, 85, 0.45); }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    body, html { margin: 0; padding: 0; background-color: #050507; width: 100vw; height: 100vh; height: 100dvh; display: flex; align-items: center; justify-content: center; overflow: hidden; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif; }
+    body, html {
+      margin: 0; padding: 0; background-color: #050507;
+      width: 100vw; height: 100vh; height: 100dvh;
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    }
 
-    #media-container { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; }
-    #media-container img, #media-container video { width: 100%; height: 100%; object-fit: cover; transform: translateZ(0); pointer-events: none; }
-    .media-error { position: relative; z-index: 2; color: #fff; padding: 20px; text-align: center; font-size: 13px; line-height: 1.4; word-break: break-word; max-width: 90%; }
+    /* Ambient blurred fill for landscape/aspect mismatches */
+    #backdrop-blur {
+      position: absolute; inset: -24px; z-index: 0;
+      background-size: cover; background-position: center;
+      filter: blur(28px) brightness(0.45) saturate(1.25);
+      opacity: 0; transition: opacity 0.35s ease; pointer-events: none;
+    }
+    #backdrop-blur.active { opacity: 1; }
 
-    .glass-panel { background: rgba(18, 18, 22, 0.56); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1px solid rgba(255, 255, 255, 0.16); }
-    .top-bar { position: absolute; top: 0; left: 0; width: 100%; padding: calc(env(safe-area-inset-top, 12px) + 10px) 14px 28px; display: flex; justify-content: space-between; align-items: flex-start; z-index: 1000; pointer-events: none; background: linear-gradient(to bottom, rgba(0,0,0,0.72) 0%, transparent 100%); opacity: 0; animation: fadeInFast 0.25s ease 0.08s forwards; }
+    #media-container { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; display: flex; align-items: center; justify-content: center; }
+    #media-container img, #media-container video {
+      width: 100%; height: 100%; object-fit: cover;
+      transform: translateZ(0); pointer-events: none; transition: opacity 0.25s ease;
+    }
+    #media-container.fit-contain img, #media-container.fit-contain video { object-fit: contain; }
+
+    .skeleton {
+      position: absolute; inset: 0; z-index: 2;
+      background: linear-gradient(110deg, #0b0b0f 20%, #1c1c24 40%, #0b0b0f 60%);
+      background-size: 200% 100%; animation: shimmerBg 1.3s ease-in-out infinite;
+    }
+    .skeleton.hidden { display: none; }
+
+    .media-error { position: relative; z-index: 3; color: #fff; padding: 20px; text-align: center; font-size: 13px; line-height: 1.4; word-break: break-word; max-width: 90%; }
+
+    .glass-panel { background: rgba(18, 18, 22, 0.58); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1px solid rgba(255, 255, 255, 0.16); }
+
+    .top-bar {
+      position: absolute; top: 0; left: 0; width: 100%;
+      padding: calc(env(safe-area-inset-top, 12px) + 10px) 14px 28px;
+      display: flex; justify-content: space-between; align-items: flex-start;
+      z-index: 1000; pointer-events: none;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.74) 0%, transparent 100%);
+      opacity: 0; animation: fadeInFast 0.25s ease 0.08s forwards;
+    }
     .sponsor-header { display: flex; align-items: center; gap: 10px; }
-    .sponsor-avatar { width: 38px; height: 38px; border-radius: 11px; background: linear-gradient(135deg, rgba(255,255,255,0.14), rgba(0,0,0,0.6)); display: flex; align-items: center; justify-content: center; font-size: 20px; box-shadow: 0 4px 14px rgba(0,0,0,0.6), 0 0 10px var(--accent-glow); border: 1px solid rgba(255,255,255,0.25); }
+    .sponsor-avatar {
+      width: 38px; height: 38px; border-radius: 11px;
+      background: linear-gradient(135deg, rgba(255,255,255,0.14), rgba(0,0,0,0.6));
+      display: flex; align-items: center; justify-content: center; font-size: 20px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.6), 0 0 10px var(--accent-glow);
+      border: 1px solid rgba(255,255,255,0.25);
+    }
     .sponsor-text-group p { margin: 0; color: #fff; line-height: 1.18; text-shadow: 0 2px 6px rgba(0,0,0,0.85); }
     .brand-name { font-size: 15px; font-weight: 800; letter-spacing: -0.3px; }
     .sponsored-row { display: flex; align-items: center; gap: 5px; margin-top: 2px; }
     .age-pill { font-size: 9px; font-weight: 900; padding: 1px 5px; border-radius: 4px; background: var(--accent); color: #fff; }
     .sponsored-tag { font-size: 10px; opacity: 0.85; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; }
 
+    .right-controls { display: flex; align-items: center; gap: 6px; pointer-events: auto; }
     .right-badges { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
     .ad-badge { padding: 4px 10px; font-size: 10px; font-weight: 800; border-radius: 16px; color: #fff; text-transform: uppercase; letter-spacing: 0.5px; }
-    .live-badge { display: flex; align-items: center; gap: 5px; padding: 2px 8px; font-size: 9px; font-weight: 700; border-radius: 10px; color: rgba(255,255,255,0.9); background: rgba(0,0,0,0.48); border: 1px solid rgba(255,255,255,0.12); }
+    .live-badge {
+      display: flex; align-items: center; gap: 5px; padding: 2px 8px;
+      font-size: 9px; font-weight: 700; border-radius: 10px; color: rgba(255,255,255,0.92);
+      background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.12);
+    }
     .live-dot { width: 5px; height: 5px; border-radius: 50%; background: #FF3B30; box-shadow: 0 0 6px #FF3B30; animation: pulseDot 1.2s ease-in-out infinite; }
 
-    .bottom-mask { position: absolute; bottom: 0; left: 0; width: 100%; height: 110px; background: linear-gradient(to top, rgba(0,0,0,0.75) 0%, transparent 100%); z-index: 999; pointer-events: none; }
+    .icon-btn {
+      width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(18,18,22,0.62); color: #fff; font-size: 13px;
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    }
+    .icon-btn:active { transform: scale(0.92); }
+    .icon-btn.hidden { display: none; }
 
-    .cta-banner { position: absolute; bottom: calc(env(safe-area-inset-bottom, 4px) + 10px); left: 14px; right: 14px; border-radius: 13px; padding: 8px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; z-index: 1000; text-decoration: none; pointer-events: none; opacity: 0.55; filter: saturate(0.75); box-shadow: 0 10px 24px rgba(0,0,0,0.65); transition: transform 0.16s, background 0.2s, opacity 0.35s, filter 0.35s; transform: translateY(120px); animation: slideUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.3s forwards; }
+    /* Right-edge engagement rail */
+    .engage-rail {
+      position: absolute; right: 12px; bottom: 104px; z-index: 1001;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+    }
+    .rail-btn {
+      width: 40px; height: 40px; border-radius: 50%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      color: #fff; font-size: 16px; cursor: pointer; border: 1px solid rgba(255,255,255,0.18);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.5); transition: transform 0.15s ease, background 0.2s ease;
+    }
+    .rail-btn:active { transform: scale(0.9); }
+    .rail-btn.liked { background: rgba(255, 45, 85, 0.35); border-color: var(--accent); }
+    .rail-count { font-size: 9px; font-weight: 800; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,0.9); margin-top: -6px; }
+
+    /* Curiosity teaser pill above CTA */
+    .teaser-pill {
+      position: absolute; bottom: 82px; left: 14px; z-index: 1000;
+      padding: 4px 10px; border-radius: 999px; font-size: 10px; font-weight: 700;
+      color: rgba(255,255,255,0.95); pointer-events: none;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.45);
+      transition: opacity 0.3s ease;
+    }
+
+    .toast {
+      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0.92);
+      z-index: 2000; padding: 10px 16px; border-radius: 14px;
+      color: #fff; font-size: 12px; font-weight: 700; opacity: 0; pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+
+    .bottom-mask { position: absolute; bottom: 0; left: 0; width: 100%; height: 120px; background: linear-gradient(to top, rgba(0,0,0,0.78) 0%, transparent 100%); z-index: 999; pointer-events: none; }
+
+    .cta-banner {
+      position: absolute; bottom: calc(env(safe-area-inset-bottom, 4px) + 10px); left: 14px; right: 14px;
+      border-radius: 13px; padding: 8px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      z-index: 1000; text-decoration: none; pointer-events: none; opacity: 0.55; filter: saturate(0.75);
+      box-shadow: 0 10px 24px rgba(0,0,0,0.65);
+      transition: transform 0.16s, background 0.2s, opacity 0.35s, filter 0.35s;
+      transform: translateY(120px); animation: slideUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.3s forwards;
+    }
     .cta-banner.unlocked { pointer-events: auto; opacity: 1; filter: saturate(1); box-shadow: 0 12px 26px rgba(0,0,0,0.72), 0 0 14px var(--accent-glow); border-color: rgba(255,255,255,0.24); }
     .cta-banner.unlocked:active { transform: scale(0.97) !important; background: rgba(40, 40, 46, 0.72); }
     .cta-text { flex: 1; min-width: 0; text-shadow: 0 1px 3px rgba(0,0,0,0.65); }
@@ -40,8 +134,23 @@
     .cta-title { font-size: 13px; font-weight: 800; letter-spacing: -0.2px; }
     .cta-rating { font-size: 9px; color: #FFCC00; margin-top: 2px; letter-spacing: 0.8px; display: flex; align-items: center; gap: 4px; }
     .cta-rating span { color: #d1d1d6; font-weight: 600; letter-spacing: 0; font-size: 10px; }
-    .cta-button { position: relative; font-size: 11px; font-weight: 800; padding: 7px 14px; border-radius: 18px; text-transform: uppercase; letter-spacing: 0.5px; overflow: hidden; white-space: nowrap; box-shadow: 0 3px 12px var(--accent-glow); background: var(--accent); color: #fff; }
-    .cta-banner.unlocked .cta-button::after { content: ''; position: absolute; top: 0; left: -100%; width: 55%; height: 100%; background: linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,0.45) 50%, rgba(255,255,255,0) 100%); transform: skewX(-25deg); animation: shimmer 2.8s infinite; }
+    .cta-button {
+      position: relative; font-size: 11px; font-weight: 800; padding: 7px 14px; border-radius: 18px;
+      text-transform: uppercase; letter-spacing: 0.5px; overflow: hidden; white-space: nowrap;
+      box-shadow: 0 3px 12px var(--accent-glow); background: var(--accent); color: #fff;
+    }
+    .cta-banner.unlocked .cta-button::after {
+      content: ''; position: absolute; top: 0; left: -100%; width: 55%; height: 100%;
+      background: linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,0.45) 50%, rgba(255,255,255,0) 100%);
+      transform: skewX(-25deg); animation: shimmer 2.8s infinite;
+    }
+
+    .dismissed-pill {
+      position: fixed; bottom: calc(env(safe-area-inset-bottom, 6px) + 12px); right: 14px; z-index: 1002;
+      padding: 6px 12px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #fff;
+      cursor: pointer; display: none;
+    }
+    .dismissed-pill.show { display: block; }
 
     .progress-bg { position: absolute; bottom: 0; left: 0; width: 100%; height: 3px; background: rgba(255, 255, 255, 0.18); z-index: 1001; pointer-events: none; }
     .progress-bar { height: 100%; width: 0%; background: var(--accent); transition: width 0.1s linear; box-shadow: 0 0 12px var(--accent); }
@@ -49,12 +158,15 @@
     @keyframes fadeInFast { from { opacity: 0; } to { opacity: 1; } }
     @keyframes slideUp { from { transform: translateY(120px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
     @keyframes shimmer { 0% { left: -100%; } 20% { left: 200%; } 100% { left: 200%; } }
+    @keyframes shimmerBg { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
     @keyframes pulseDot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.85); } }
   </style>
 </head>
 <body oncontextmenu="return false;">
 
+  <div id="backdrop-blur"></div>
   <div id="media-container"></div>
+  <div class="skeleton" id="skeleton"></div>
 
   <div class="top-bar">
     <div class="sponsor-header">
@@ -67,15 +179,28 @@
         </div>
       </div>
     </div>
-    <div class="right-badges">
-      <div class="ad-badge glass-panel" id="ad-badge-text">Reklama</div>
-      <div class="live-badge"><span class="live-dot"></span><span id="live-count">LIVE</span></div>
+    <div class="right-controls">
+      <div class="right-badges">
+        <div class="ad-badge glass-panel" id="ad-badge-text">Reklama</div>
+        <div class="live-badge"><span class="live-dot"></span><span id="live-count">LIVE</span></div>
+      </div>
+      <button class="icon-btn hidden" id="mute-btn" type="button" aria-label="Dźwięk">🔇</button>
+      <button class="icon-btn hidden" id="close-btn" type="button" aria-label="Zamknij">✕</button>
     </div>
   </div>
 
+  <div class="engage-rail">
+    <button class="rail-btn glass-panel" id="like-btn" type="button" aria-label="Polub">♥</button>
+    <span class="rail-count" id="like-count">1,4k</span>
+    <button class="rail-btn glass-panel" id="next-hook-btn" type="button" aria-label="Więcej">✦</button>
+    <span class="rail-count">VIP</span>
+  </div>
+
+  <div class="teaser-pill glass-panel" id="teaser-pill">3 nowe osoby odpowiedziały</div>
+  <div class="toast glass-panel" id="toast"></div>
   <div class="bottom-mask"></div>
 
-  <a class="cta-banner glass-panel" id="cta-banner" href="#" target="_top" rel="noopener">
+  <a class="cta-banner glass-panel" id="cta-banner" href="#" target="_top" rel="noopener noreferrer">
     <div class="cta-text">
       <p class="cta-title" id="cta-headline">Prywatny Czat VIP</p>
       <div class="cta-rating">★★★★★ <span id="cta-score">4.9</span></div>
@@ -83,6 +208,7 @@
     <div class="cta-button" id="cta-btn">Otwórz</div>
   </a>
 
+  <button class="dismissed-pill glass-panel" id="reopen-btn" type="button">Pokaż ofertę</button>
   <div class="progress-bg"><div class="progress-bar" id="progress-bar"></div></div>
 
   <script>
@@ -94,9 +220,15 @@
       { brand: "Sekretna Strefa", sub: "Płatna Promocja", title: "Ekskluzywne Materiały HD", score: "4.9 (19,1 tys.)", btnText: "Sprawdź", accent: "#BF5AF2", glow: "rgba(191,90,242,0.45)", icon: "💎" },
       { brand: "Randki Teraz", sub: "Aplikacja", title: "Ktoś Jest Online W Pobliżu", score: "4.7 (15,2 tys.)", btnText: "Zainstaluj", accent: "#FF453A", glow: "rgba(255,69,58,0.45)", icon: "⚡️" },
       { brand: "AfterHours PL", sub: "Sieć Reklamowa", title: "Tylko Dla Dorosłych", score: "4.8 (6,3 tys.)", btnText: "Zobacz", accent: "#FF9F0A", glow: "rgba(255,159,10,0.45)", icon: "🌙" },
-      { brand: "Velvet Live", sub: "Premium", title: "Prywatne Pokoje Wideo", score: "4.9 (21,0 tys.)", btnText: "Dołącz", accent: "#E83E8C", glow: "rgba(232,62,140,0.45)", icon: "🥂" },
-      { brand: "Szybkie Spotkania", sub: "Polecane", title: "Sprawdź Kto Ci Odpowiedział", score: "4.6 (11,7 tys.)", btnText: "Pobierz", accent: "#0A84FF", glow: "rgba(10,132,255,0.45)", icon: "💌" },
-      { brand: "VIP Pass", sub: "Reklama", title: "Specjalna Oferta Na Dziś", score: "4.9 (9,5 tys.)", btnText: "Odbierz", accent: "#32D74B", glow: "rgba(50,215,75,0.45)", icon: "✨" }
+      { brand: "Velvet Live", sub: "Premium", title: "Prywatne Pokoje Wideo", score: "4.9 (21,0 tys.)", btnText: "Dołącz", accent: "#E83E8C", glow: "rgba(232,62,140,0.45)", icon: "🥂" }
+    ];
+
+    const teaserHooks = [
+      "3 nowe osoby odpowiedziały",
+      "Ktoś właśnie otworzył Twój profil",
+      "Dostęp VIP kończy się za chwilę",
+      "Nowy pokój na żywo • 18+",
+      "Sprawdź ukryte wiadomości"
     ];
 
     const appStoreLinks = [
@@ -128,67 +260,163 @@
     const progressBar = document.getElementById('progress-bar');
     const ctaBanner = document.getElementById('cta-banner');
     const mediaContainer = document.getElementById('media-container');
+    const skeleton = document.getElementById('skeleton');
+    const backdrop = document.getElementById('backdrop-blur');
+    const muteBtn = document.getElementById('mute-btn');
+    const closeBtn = document.getElementById('close-btn');
+    const reopenBtn = document.getElementById('reopen-btn');
+    const teaserPill = document.getElementById('teaser-pill');
+    const toast = document.getElementById('toast');
+    const likeBtn = document.getElementById('like-btn');
+    const likeCount = document.getElementById('like-count');
+    const nextHookBtn = document.getElementById('next-hook-btn');
+
     ctaBanner.setAttribute('href', randomApp);
 
     let isUnlocked = false;
     let timerFinished = false;
-    const UNLOCK_DELAY = 5;
-    const AD_DURATION = 15;
+    let lastRenderedUrl = "";
+    let likes = Math.floor(Math.random() * 2400) + 600;
+    let liked = false;
+    let hookIdx = 0;
+
+    likeCount.innerText = (likes / 1000).toFixed(1).replace(".", ",") + "k";
+
+    function showToast(text) {
+      toast.innerText = text;
+      toast.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => toast.classList.remove("show"), 1500);
+    }
+
+    function applySmartFit(mediaW, mediaH) {
+      if (!mediaW || !mediaH) return;
+      const screenRatio = window.innerWidth / Math.max(1, window.innerHeight);
+      const mediaRatio = mediaW / mediaH;
+      const mismatch = Math.max(screenRatio / mediaRatio, mediaRatio / screenRatio);
+      mediaContainer.classList.toggle("fit-contain", mismatch > 1.45);
+    }
 
     function unlockBanner() {
       if (!isUnlocked) {
         isUnlocked = true;
-        ctaBanner.classList.add('unlocked');
+        ctaBanner.classList.add("unlocked");
+        closeBtn.classList.remove("hidden");
       }
     }
 
     function showMediaError(msg) {
+      skeleton.classList.add("hidden");
       mediaContainer.innerHTML = `<div class="media-error">${msg}</div>`;
+    }
+
+    function isSafeHttpUrl(url) {
+      return /^https?:\/\//i.test(url);
     }
 
     function renderMedia(rawUrl) {
       const cleanSrc = String(rawUrl || "").trim();
-      if (!cleanSrc) {
-        showMediaError("Brak linku mediów w Firebase (Link)");
+      if (!cleanSrc || !isSafeHttpUrl(cleanSrc)) {
+        showMediaError("Brak poprawnego linku w Firebase (Link)");
         return;
       }
+      if (cleanSrc === lastRenderedUrl && mediaContainer.firstElementChild) return;
+      lastRenderedUrl = cleanSrc;
 
+      skeleton.classList.remove("hidden");
+      mediaContainer.classList.remove("fit-contain");
       const isVideo = /\.(mp4|webm|ogg|mov|m4v)(\?|#|$)/i.test(cleanSrc);
+
       if (isVideo) {
-        mediaContainer.innerHTML = `<video src="${cleanSrc}" playsinline webkit-playsinline autoplay muted loop preload="auto" fetchpriority="high"></video>`;
-        const vid = mediaContainer.querySelector('video');
+        muteBtn.classList.remove("hidden");
+        mediaContainer.innerHTML = `<video src="${cleanSrc}" playsinline webkit-playsinline autoplay muted loop preload="auto"></video>`;
+        const vid = mediaContainer.querySelector("video");
+        muteBtn.innerText = "🔇";
+        muteBtn.onclick = () => {
+          vid.muted = !vid.muted;
+          muteBtn.innerText = vid.muted ? "🔇" : "🔊";
+          if (!vid.muted) vid.play().catch(() => {});
+        };
+        vid.onloadedmetadata = () => {
+          applySmartFit(vid.videoWidth, vid.videoHeight);
+          skeleton.classList.add("hidden");
+        };
         vid.onerror = () => showMediaError("Błąd wideo: " + cleanSrc);
-        vid.onloadeddata = () => { const p = vid.play(); if (p !== undefined) p.catch(() => {}); };
-        vid.onended = () => { vid.play().catch(() => {}); };
+        vid.play().catch(() => {});
       } else {
-        mediaContainer.innerHTML = `<img src="${cleanSrc}" fetchpriority="high" />`;
-        const img = mediaContainer.querySelector('img');
+        muteBtn.classList.add("hidden");
+        mediaContainer.innerHTML = `<img src="${cleanSrc}" decoding="async" fetchpriority="high" />`;
+        const img = mediaContainer.querySelector("img");
+        img.onload = () => {
+          applySmartFit(img.naturalWidth, img.naturalHeight);
+          backdrop.style.backgroundImage = `url("${cleanSrc}")`;
+          backdrop.classList.add("active");
+          skeleton.classList.add("hidden");
+        };
         img.onerror = () => showMediaError("Błąd zdjęcia: " + cleanSrc);
       }
     }
 
-    const querySrc = new URLSearchParams(window.location.search).get("src");
-    if (querySrc && querySrc.trim()) {
-      renderMedia(querySrc);
-    } else {
+    function syncFirebaseMedia() {
+      const querySrc = new URLSearchParams(window.location.search).get("src");
+      if (querySrc && querySrc.trim()) {
+        renderMedia(querySrc);
+        return;
+      }
       fetch(`${FIREBASE_URL}?t=${Date.now()}`)
         .then(res => {
-          if (!res.ok) throw new Error("Firebase HTTP " + res.status);
+          if (!res.ok) throw new Error("HTTP " + res.status);
           return res.json();
         })
-        .then(data => {
-          const fbLink = data && (data.Link || data.link);
-          renderMedia(fbLink);
-        })
+        .then(data => renderMedia(data && (data.Link || data.link)))
         .catch(() => showMediaError("Nie udało się pobrać linku z Firebase"));
     }
 
-    fetch("https://api.pushcut.io/9O_nNfIK68DRcNhxzBexZ/notifications/Message", { mode: 'no-cors' }).catch(() => {});
+    syncFirebaseMedia();
+    window.addEventListener("pageshow", syncFirebaseMedia);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") syncFirebaseMedia();
+    });
 
+    // Engagement interactions
+    likeBtn.addEventListener("click", () => {
+      liked = !liked;
+      likes += liked ? 1 : -1;
+      likeBtn.classList.toggle("liked", liked);
+      likeCount.innerText = (likes / 1000).toFixed(1).replace(".", ",") + "k";
+      showToast(liked ? "Dodano do ulubionych" : "Usunięto z ulubionych");
+    });
+
+    nextHookBtn.addEventListener("click", () => {
+      hookIdx = (hookIdx + 1) % teaserHooks.length;
+      teaserPill.innerText = teaserHooks[hookIdx];
+      showToast("Zaktualizowano status VIP");
+    });
+
+    setInterval(() => {
+      hookIdx = (hookIdx + 1) % teaserHooks.length;
+      teaserPill.innerText = teaserHooks[hookIdx];
+    }, 4000);
+
+    closeBtn.addEventListener("click", () => {
+      ctaBanner.style.display = "none";
+      teaserPill.style.opacity = "0";
+      reopenBtn.classList.add("show");
+    });
+
+    reopenBtn.addEventListener("click", () => {
+      reopenBtn.classList.remove("show");
+      ctaBanner.style.display = "flex";
+      teaserPill.style.opacity = "1";
+    });
+
+    const UNLOCK_DELAY = 5;
+    const AD_DURATION = 15;
     let currentSec = 0;
+
     const interval = setInterval(() => {
       currentSec += 0.1;
-      progressBar.style.width = (currentSec / AD_DURATION) * 100 + "%";
+      progressBar.style.width = Math.min(100, (currentSec / AD_DURATION) * 100) + "%";
 
       if (!timerFinished) {
         const timeLeft = Math.ceil(AD_DURATION - currentSec);
@@ -204,7 +432,7 @@
       if (currentSec >= AD_DURATION) clearInterval(interval);
     }, 100);
 
-    ctaBanner.addEventListener('click', (e) => {
+    ctaBanner.addEventListener("click", (e) => {
       if (!isUnlocked) {
         e.preventDefault();
         return;
