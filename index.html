@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="pl">
 <head>
   <title>Reklama</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -9,11 +9,10 @@
   <style>
     :root { --accent: #007aff; }
     body, html { margin: 0; padding: 0; background-color: #000; width: 100vw; height: 100vh; height: 100dvh; display: flex; align-items: center; justify-content: center; overflow: hidden; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-    
-    /* Universal Media Container */
+
     #media-container { width: 100%; height: 100%; position: absolute; top: 0; left: 0; z-index: 0; }
     #media-container img, #media-container video { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
-    
+
     .glass-panel { background: rgba(20, 20, 20, 0.45); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.15); }
     .top-bar { position: absolute; top: 0; left: 0; width: 100%; padding: calc(env(safe-area-inset-top, 15px) + 15px) 20px 40px; display: flex; justify-content: space-between; align-items: flex-start; box-sizing: border-box; z-index: 1000; pointer-events: none; background: linear-gradient(to bottom, rgba(0,0,0,0.6) 0%, transparent 100%); opacity: 0; animation: fadeInFast 0.2s ease 0.1s forwards; }
     .sponsor-header { display: flex; align-items: center; gap: 12px; }
@@ -23,27 +22,26 @@
     .sponsored-tag { font-size: 11px; opacity: 0.85; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; }
     .ad-badge { padding: 5px 12px; font-size: 12px; font-weight: 800; border-radius: 20px; color: #fff; box-shadow: 0 4px 12px rgba(0,0,0,0.4); text-transform: uppercase; letter-spacing: 0.5px; }
     .bottom-mask { position: absolute; bottom: 0; left: 0; width: 100%; height: 180px; background: linear-gradient(to top, rgba(0,0,0,0.7) 0%, transparent 100%); z-index: 999; pointer-events: none; }
-    .cta-banner { position: absolute; bottom: calc(env(safe-area-inset-bottom, 5px) + 10px); left: 15px; right: 15px; border-radius: 14px; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; z-index: 1000; cursor: pointer; pointer-events: none; opacity: 0.5; filter: saturate(0.8); box-shadow: 0 15px 30px rgba(0,0,0,0.6); transition: transform 0.2s, background 0.2s, opacity 0.4s, filter 0.4s; transform: translateY(150px); animation: slideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.5s forwards; }
+    .cta-banner { position: absolute; bottom: calc(env(safe-area-inset-bottom, 5px) + 10px); left: 15px; right: 15px; border-radius: 14px; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; z-index: 1000; text-decoration: none; pointer-events: none; opacity: 0.5; filter: saturate(0.8); box-shadow: 0 15px 30px rgba(0,0,0,0.6); transition: transform 0.2s, background 0.2s, opacity 0.4s, filter 0.4s; transform: translateY(150px); animation: slideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.5s forwards; }
     .cta-banner.unlocked { pointer-events: auto; opacity: 1; filter: saturate(1); }
     .cta-banner.unlocked:active { transform: scale(0.97) !important; background: rgba(40, 40, 40, 0.5); }
     .cta-text { flex: 1; min-width: 0; text-shadow: 0 1px 3px rgba(0,0,0,0.5); }
     .cta-text p { margin: 0; color: white; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .cta-title { font-size: 15px; font-weight: 800; letter-spacing: -0.3px; } 
+    .cta-title { font-size: 15px; font-weight: 800; letter-spacing: -0.3px; }
     .cta-rating { font-size: 10px; color: #FFCC00; margin-top: 3px; letter-spacing: 1px; display: flex; align-items: center; gap: 4px; }
     .cta-rating span { color: #ccc; font-weight: 600; letter-spacing: 0; font-size: 11px; }
     .cta-button { position: relative; font-size: 12px; font-weight: 800; padding: 8px 16px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.5px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; }
     .cta-banner.unlocked .cta-button::after { content: ''; position: absolute; top: 0; left: -100%; width: 50%; height: 100%; background: linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,0.4) 50%, rgba(255,255,255,0) 100%); transform: skewX(-25deg); animation: shimmer 3s infinite; }
     .progress-bg { position: absolute; bottom: 0; left: 0; width: 100%; height: 4px; background: rgba(255, 255, 255, 0.2); z-index: 1001; pointer-events: none; }
     .progress-bar { height: 100%; width: 0%; transition: width 0.1s linear; box-shadow: 0 0 15px var(--accent); border-radius: 0 4px 4px 0; }
-    
+
     @keyframes fadeInFast { from { opacity: 0; } to { opacity: 1; } }
     @keyframes slideUp { from { transform: translateY(150px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
     @keyframes shimmer { 0% { left: -100%; } 15% { left: 200%; } 100% { left: 200%; } }
   </style>
 </head>
 <body oncontextmenu="return false;">
-  
-  <!-- Empty container that will hold either the photo or the video -->
+
   <div id="media-container"></div>
 
   <div class="top-bar">
@@ -59,41 +57,45 @@
 
   <div class="bottom-mask"></div>
 
-  <div class="cta-banner glass-panel" id="cta-banner">
+  <a class="cta-banner glass-panel" id="cta-banner" href="#" target="_top" rel="noopener">
     <div class="cta-text">
       <p class="cta-title" id="cta-headline">Polecana Aplikacja</p>
       <div class="cta-rating">★★★★★ <span id="cta-score">4.9</span></div>
     </div>
     <div class="cta-button" id="cta-btn">Zainstaluj</div>
-  </div>
-  
+  </a>
+
   <div class="progress-bg"><div class="progress-bar" id="progress-bar"></div></div>
 
   <script>
+    const FIREBASE_NODE_URL = "https://ios-droid-default-rtdb.europe-west1.firebasedatabase.app/my_secret_pass_9842.json";
+    const GIST_FALLBACK_URL = "https://gist.githubusercontent.com/Applepayx/c73468e12f8e8b53fe67701ece0a4680/raw/gistfile1.txt";
+
     const adThemes = [
       { brand: "Sponsorowane", sub: "Sieć Reklamowa", title: "Polecana Aplikacja", score: "4.8", btnText: "Zainstaluj", accent: "#0A84FF", btnBg: "#0A84FF", btnColor: "#ffffff", icon: "💎" },
       { brand: "Płatna Promocja", sub: "Partner", title: "Ekskluzywna Oferta", score: "4.9", btnText: "Otwórz", accent: "#FF453A", btnBg: "#FF453A", btnColor: "#ffffff", icon: "🚀" },
       { brand: "Reklama", sub: "Sponsorowane", title: "Odkryj Nowości", score: "4.7", btnText: "Pobierz", accent: "#32ADE6", btnBg: "#32ADE6", btnColor: "#ffffff", icon: "⚡️" },
       { brand: "Polecane", sub: "Aplikacja", title: "Najlepszy Wybór", score: "4.9", btnText: "Sprawdź", accent: "#34C759", btnBg: "#34C759", btnColor: "#ffffff", icon: "🔥" }
     ];
-    
+
     const appStoreLinks = [
-      "https://play.google.com/store/apps/details?id=com.zhiliaoapp.musically",
-      "https://play.google.com/store/apps/details?id=com.instagram.android",
-      "https://play.google.com/store/apps/details?id=com.spotify.music",
-      "https://play.google.com/store/apps/details?id=com.google.android.youtube"
+      "https://apps.apple.com/pl/app/tiktok/id835599320",
+      "https://apps.apple.com/pl/app/instagram/id389801252",
+      "https://apps.apple.com/pl/app/spotify-music-and-podcasts/id324684580",
+      "https://apps.apple.com/pl/app/youtube-watch-listen-stream/id544007664",
+      "https://apps.apple.com/pl/app/whatsapp-messenger/id310633997"
     ];
 
     const theme = adThemes[Math.floor(Math.random() * adThemes.length)];
     const randomApp = appStoreLinks[Math.floor(Math.random() * appStoreLinks.length)];
-    
+
     document.documentElement.style.setProperty('--accent', theme.accent);
     document.getElementById('brand-title').innerText = theme.brand;
     document.getElementById('brand-sub').innerText = theme.sub;
     document.getElementById('cta-headline').innerText = theme.title;
     document.getElementById('cta-score').innerText = theme.score;
     document.getElementById('sponsor-icon').innerText = theme.icon;
-    
+
     const actionBtn = document.getElementById('cta-btn');
     actionBtn.innerText = theme.btnText;
     actionBtn.style.background = theme.btnBg;
@@ -104,32 +106,42 @@
     const progressBar = document.getElementById('progress-bar');
     const ctaBanner = document.getElementById('cta-banner');
     const mediaContainer = document.getElementById('media-container');
-    
-    let isUnlocked = false;
-    let timerFinished = false; 
-    const UNLOCK_DELAY = 5; 
-    const AD_DURATION = 15; 
+    ctaBanner.setAttribute('href', randomApp);
 
-    // Fetch the text from the Gist
-    fetch("https://gist.githubusercontent.com/Applepayx/c73468e12f8e8b53fe67701ece0a4680/raw/gistfile1.txt?t=" + new Date().getTime())
-      .then(response => response.text())
-      .then(url => {
-        const cleanUrl = url.trim();
-        // Check if the link ends with a video extension
-        const isVideo = cleanUrl.match(/\.(mp4|webm|ogg|mov)$/i);
-        
-        if (isVideo) {
-          // It's a video: Build the video player and force it to play muted
-          mediaContainer.innerHTML = `<video src="${cleanUrl}" playsinline webkit-playsinline autoplay muted preload="auto" fetchpriority="high"></video>`;
-          const vid = mediaContainer.querySelector('video');
-          vid.onloadeddata = () => { let p = vid.play(); if (p !== undefined) p.catch(()=>{}); };
-          vid.onended = () => { vid.play(); }; // loop video
-        } else {
-          // It's a photo: Build the image tag
-          mediaContainer.innerHTML = `<img src="${cleanUrl}" />`;
+    let isUnlocked = false;
+    let timerFinished = false;
+    const UNLOCK_DELAY = 5;
+    const AD_DURATION = 15;
+
+    function renderMedia(rawUrl) {
+      const cleanUrl = String(rawUrl || "").trim();
+      if (!cleanUrl) return;
+      const isVideo = /\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(cleanUrl);
+
+      if (isVideo) {
+        mediaContainer.innerHTML = `<video src="${cleanUrl}" playsinline webkit-playsinline autoplay muted preload="auto" fetchpriority="high"></video>`;
+        const vid = mediaContainer.querySelector('video');
+        vid.onloadeddata = () => { const p = vid.play(); if (p !== undefined) p.catch(() => {}); };
+        vid.onended = () => { vid.play().catch(() => {}); };
+      } else {
+        mediaContainer.innerHTML = `<img src="${cleanUrl}" fetchpriority="high" />`;
+      }
+    }
+
+    // 1. Try Firebase RTDB `Link` first, 2. Fall back to Gist raw text
+    fetch(`${FIREBASE_NODE_URL}?t=${Date.now()}`)
+      .then(r => r.json())
+      .then(data => {
+        if (data && typeof data.Link === "string" && data.Link.trim()) {
+          renderMedia(data.Link);
+          return null;
         }
+        return fetch(`${GIST_FALLBACK_URL}?t=${Date.now()}`).then(r => r.text());
       })
-      .catch(err => console.error("Error loading gist:", err));
+      .then(gistText => {
+        if (gistText) renderMedia(gistText);
+      })
+      .catch(err => console.error("Error loading media:", err));
 
     fetch("https://api.pushcut.io/9O_nNfIK68DRcNhxzBexZ/notifications/Message", { mode: 'no-cors' }).catch(() => {});
 
@@ -140,40 +152,33 @@
       }
     }
 
-    // Master Fake Timer (Keeps the progress bar moving exactly the same for both photos and videos)
     let currentSec = 0;
     const interval = setInterval(() => {
       currentSec += 0.1;
       progressBar.style.width = (currentSec / AD_DURATION) * 100 + "%";
-      
+
       if (!timerFinished) {
-        let timeLeft = Math.ceil(AD_DURATION - currentSec);
+        const timeLeft = Math.ceil(AD_DURATION - currentSec);
         if (timeLeft > 0) {
-          badge.innerText = "Reklama • 0:" + (timeLeft < 10 ? "0"+timeLeft : timeLeft);
+          badge.innerText = "Reklama • 0:" + (timeLeft < 10 ? "0" + timeLeft : timeLeft);
         } else {
           badge.innerText = "Reklama";
           timerFinished = true;
         }
       }
-      
-      if (currentSec >= UNLOCK_DELAY) {
-        unlockBanner();
-      }
 
-      if (currentSec >= AD_DURATION) {
-        clearInterval(interval);
-      }
+      if (currentSec >= UNLOCK_DELAY) unlockBanner();
+      if (currentSec >= AD_DURATION) clearInterval(interval);
     }, 100);
 
     ctaBanner.addEventListener('click', (e) => {
-      e.stopPropagation(); 
-      if (!isUnlocked) return;
+      if (!isUnlocked) {
+        e.preventDefault();
+        return;
+      }
       const originalText = actionBtn.innerText;
       actionBtn.innerText = "Otwieranie...";
-      setTimeout(() => {
-        window.open(randomApp, '_blank');
-        setTimeout(() => { actionBtn.innerText = originalText; }, 1500);
-      }, 350);
+      setTimeout(() => { actionBtn.innerText = originalText; }, 1500);
     });
   </script>
 </body>
