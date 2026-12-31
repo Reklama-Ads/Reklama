@@ -7,37 +7,48 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🍿</text></svg>">
 
   <style>
-    :root { --accent: #007aff; }
-    body, html { margin: 0; padding: 0; background-color: #000; width: 100vw; height: 100vh; height: 100dvh; display: flex; align-items: center; justify-content: center; overflow: hidden; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    :root { --accent: #FF2D55; --accent-glow: rgba(255, 45, 85, 0.45); }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body, html { margin: 0; padding: 0; background-color: #050507; width: 100vw; height: 100vh; height: 100dvh; display: flex; align-items: center; justify-content: center; overflow: hidden; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
 
-    #media-container { width: 100%; height: 100%; position: absolute; top: 0; left: 0; z-index: 0; }
-    #media-container img, #media-container video { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+    #media-container { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; }
+    #media-container img, #media-container video { width: 100%; height: 100%; object-fit: cover; transform: translateZ(0); pointer-events: none; }
 
-    .glass-panel { background: rgba(20, 20, 20, 0.45); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.15); }
-    .top-bar { position: absolute; top: 0; left: 0; width: 100%; padding: calc(env(safe-area-inset-top, 15px) + 15px) 20px 40px; display: flex; justify-content: space-between; align-items: flex-start; box-sizing: border-box; z-index: 1000; pointer-events: none; background: linear-gradient(to bottom, rgba(0,0,0,0.6) 0%, transparent 100%); opacity: 0; animation: fadeInFast 0.2s ease 0.1s forwards; }
-    .sponsor-header { display: flex; align-items: center; gap: 12px; }
-    .sponsor-avatar { width: 42px; height: 42px; border-radius: 12px; background: #222; display: flex; align-items: center; justify-content: center; font-size: 24px; box-shadow: 0 4px 15px rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.25); }
-    .sponsor-text-group p { margin: 0; color: white; line-height: 1.2; text-shadow: 0 2px 4px rgba(0,0,0,0.8); }
-    .brand-name { font-size: 16px; font-weight: 800; letter-spacing: -0.3px; }
-    .sponsored-tag { font-size: 11px; opacity: 0.85; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; }
-    .ad-badge { padding: 5px 12px; font-size: 12px; font-weight: 800; border-radius: 20px; color: #fff; box-shadow: 0 4px 12px rgba(0,0,0,0.4); text-transform: uppercase; letter-spacing: 0.5px; }
-    .bottom-mask { position: absolute; bottom: 0; left: 0; width: 100%; height: 180px; background: linear-gradient(to top, rgba(0,0,0,0.7) 0%, transparent 100%); z-index: 999; pointer-events: none; }
-    .cta-banner { position: absolute; bottom: calc(env(safe-area-inset-bottom, 5px) + 10px); left: 15px; right: 15px; border-radius: 14px; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; z-index: 1000; text-decoration: none; pointer-events: none; opacity: 0.5; filter: saturate(0.8); box-shadow: 0 15px 30px rgba(0,0,0,0.6); transition: transform 0.2s, background 0.2s, opacity 0.4s, filter 0.4s; transform: translateY(150px); animation: slideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.5s forwards; }
-    .cta-banner.unlocked { pointer-events: auto; opacity: 1; filter: saturate(1); }
-    .cta-banner.unlocked:active { transform: scale(0.97) !important; background: rgba(40, 40, 40, 0.5); }
-    .cta-text { flex: 1; min-width: 0; text-shadow: 0 1px 3px rgba(0,0,0,0.5); }
-    .cta-text p { margin: 0; color: white; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .cta-title { font-size: 15px; font-weight: 800; letter-spacing: -0.3px; }
-    .cta-rating { font-size: 10px; color: #FFCC00; margin-top: 3px; letter-spacing: 1px; display: flex; align-items: center; gap: 4px; }
-    .cta-rating span { color: #ccc; font-weight: 600; letter-spacing: 0; font-size: 11px; }
-    .cta-button { position: relative; font-size: 12px; font-weight: 800; padding: 8px 16px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.5px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; }
-    .cta-banner.unlocked .cta-button::after { content: ''; position: absolute; top: 0; left: -100%; width: 50%; height: 100%; background: linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,0.4) 50%, rgba(255,255,255,0) 100%); transform: skewX(-25deg); animation: shimmer 3s infinite; }
-    .progress-bg { position: absolute; bottom: 0; left: 0; width: 100%; height: 4px; background: rgba(255, 255, 255, 0.2); z-index: 1001; pointer-events: none; }
-    .progress-bar { height: 100%; width: 0%; transition: width 0.1s linear; box-shadow: 0 0 15px var(--accent); border-radius: 0 4px 4px 0; }
+    .glass-panel { background: rgba(18, 18, 22, 0.56); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1px solid rgba(255, 255, 255, 0.16); }
+    .top-bar { position: absolute; top: 0; left: 0; width: 100%; padding: calc(env(safe-area-inset-top, 12px) + 10px) 14px 28px; display: flex; justify-content: space-between; align-items: flex-start; z-index: 1000; pointer-events: none; background: linear-gradient(to bottom, rgba(0,0,0,0.72) 0%, transparent 100%); opacity: 0; animation: fadeInFast 0.25s ease 0.08s forwards; }
+    .sponsor-header { display: flex; align-items: center; gap: 10px; }
+    .sponsor-avatar { width: 38px; height: 38px; border-radius: 11px; background: linear-gradient(135deg, rgba(255,255,255,0.14), rgba(0,0,0,0.6)); display: flex; align-items: center; justify-content: center; font-size: 20px; box-shadow: 0 4px 14px rgba(0,0,0,0.6), 0 0 10px var(--accent-glow); border: 1px solid rgba(255,255,255,0.25); }
+    .sponsor-text-group p { margin: 0; color: #fff; line-height: 1.18; text-shadow: 0 2px 6px rgba(0,0,0,0.85); }
+    .brand-name { font-size: 15px; font-weight: 800; letter-spacing: -0.3px; }
+    .sponsored-row { display: flex; align-items: center; gap: 5px; margin-top: 2px; }
+    .age-pill { font-size: 9px; font-weight: 900; padding: 1px 5px; border-radius: 4px; background: var(--accent); color: #fff; }
+    .sponsored-tag { font-size: 10px; opacity: 0.85; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; }
+
+    .right-badges { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+    .ad-badge { padding: 4px 10px; font-size: 10px; font-weight: 800; border-radius: 16px; color: #fff; text-transform: uppercase; letter-spacing: 0.5px; }
+    .live-badge { display: flex; align-items: center; gap: 5px; padding: 2px 8px; font-size: 9px; font-weight: 700; border-radius: 10px; color: rgba(255,255,255,0.9); background: rgba(0,0,0,0.48); border: 1px solid rgba(255,255,255,0.12); }
+    .live-dot { width: 5px; height: 5px; border-radius: 50%; background: #FF3B30; box-shadow: 0 0 6px #FF3B30; animation: pulseDot 1.2s ease-in-out infinite; }
+
+    .bottom-mask { position: absolute; bottom: 0; left: 0; width: 100%; height: 110px; background: linear-gradient(to top, rgba(0,0,0,0.75) 0%, transparent 100%); z-index: 999; pointer-events: none; }
+
+    .cta-banner { position: absolute; bottom: calc(env(safe-area-inset-bottom, 4px) + 10px); left: 14px; right: 14px; border-radius: 13px; padding: 8px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; z-index: 1000; text-decoration: none; pointer-events: none; opacity: 0.55; filter: saturate(0.75); box-shadow: 0 10px 24px rgba(0,0,0,0.65); transition: transform 0.16s, background 0.2s, opacity 0.35s, filter 0.35s; transform: translateY(120px); animation: slideUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.3s forwards; }
+    .cta-banner.unlocked { pointer-events: auto; opacity: 1; filter: saturate(1); box-shadow: 0 12px 26px rgba(0,0,0,0.72), 0 0 14px var(--accent-glow); border-color: rgba(255,255,255,0.24); }
+    .cta-banner.unlocked:active { transform: scale(0.97) !important; background: rgba(40, 40, 46, 0.72); }
+    .cta-text { flex: 1; min-width: 0; text-shadow: 0 1px 3px rgba(0,0,0,0.65); }
+    .cta-text p { margin: 0; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cta-title { font-size: 13px; font-weight: 800; letter-spacing: -0.2px; }
+    .cta-rating { font-size: 9px; color: #FFCC00; margin-top: 2px; letter-spacing: 0.8px; display: flex; align-items: center; gap: 4px; }
+    .cta-rating span { color: #d1d1d6; font-weight: 600; letter-spacing: 0; font-size: 10px; }
+    .cta-button { position: relative; font-size: 11px; font-weight: 800; padding: 7px 14px; border-radius: 18px; text-transform: uppercase; letter-spacing: 0.5px; overflow: hidden; white-space: nowrap; box-shadow: 0 3px 12px var(--accent-glow); background: var(--accent); color: #fff; }
+    .cta-banner.unlocked .cta-button::after { content: ''; position: absolute; top: 0; left: -100%; width: 55%; height: 100%; background: linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,0.45) 50%, rgba(255,255,255,0) 100%); transform: skewX(-25deg); animation: shimmer 2.8s infinite; }
+
+    .progress-bg { position: absolute; bottom: 0; left: 0; width: 100%; height: 3px; background: rgba(255, 255, 255, 0.18); z-index: 1001; pointer-events: none; }
+    .progress-bar { height: 100%; width: 0%; background: var(--accent); transition: width 0.1s linear; box-shadow: 0 0 12px var(--accent); }
 
     @keyframes fadeInFast { from { opacity: 0; } to { opacity: 1; } }
-    @keyframes slideUp { from { transform: translateY(150px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-    @keyframes shimmer { 0% { left: -100%; } 15% { left: 200%; } 100% { left: 200%; } }
+    @keyframes slideUp { from { transform: translateY(120px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    @keyframes shimmer { 0% { left: -100%; } 20% { left: 200%; } 100% { left: 200%; } }
+    @keyframes pulseDot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.85); } }
   </style>
 </head>
 <body oncontextmenu="return false;">
@@ -46,36 +57,45 @@
 
   <div class="top-bar">
     <div class="sponsor-header">
-      <div class="sponsor-avatar" id="sponsor-icon">⚡️</div>
+      <div class="sponsor-avatar" id="sponsor-icon">🔥</div>
       <div class="sponsor-text-group">
-        <p class="brand-name" id="brand-title">Sponsorowane</p>
-        <p class="sponsored-tag" id="brand-sub">Reklama</p>
+        <p class="brand-name" id="brand-title">VIP Klub</p>
+        <div class="sponsored-row">
+          <span class="age-pill">18+</span>
+          <p class="sponsored-tag" id="brand-sub">Sponsorowane</p>
+        </div>
       </div>
     </div>
-    <div class="ad-badge glass-panel" id="ad-badge-text">Reklama</div>
+    <div class="right-badges">
+      <div class="ad-badge glass-panel" id="ad-badge-text">Reklama</div>
+      <div class="live-badge"><span class="live-dot"></span><span id="live-count">LIVE</span></div>
+    </div>
   </div>
 
   <div class="bottom-mask"></div>
 
   <a class="cta-banner glass-panel" id="cta-banner" href="#" target="_top" rel="noopener">
     <div class="cta-text">
-      <p class="cta-title" id="cta-headline">Polecana Aplikacja</p>
+      <p class="cta-title" id="cta-headline">Prywatny Czat VIP</p>
       <div class="cta-rating">★★★★★ <span id="cta-score">4.9</span></div>
     </div>
-    <div class="cta-button" id="cta-btn">Zainstaluj</div>
+    <div class="cta-button" id="cta-btn">Otwórz</div>
   </a>
 
   <div class="progress-bg"><div class="progress-bar" id="progress-bar"></div></div>
 
   <script>
-    const FIREBASE_NODE_URL = "https://ios-droid-default-rtdb.europe-west1.firebasedatabase.app/my_secret_pass_9842.json";
-    const GIST_FALLBACK_URL = "https://gist.githubusercontent.com/Applepayx/c73468e12f8e8b53fe67701ece0a4680/raw/gistfile1.txt";
+    const MEDIA_SRC = "__MEDIA_SRC__";
 
     const adThemes = [
-      { brand: "Sponsorowane", sub: "Sieć Reklamowa", title: "Polecana Aplikacja", score: "4.8", btnText: "Zainstaluj", accent: "#0A84FF", btnBg: "#0A84FF", btnColor: "#ffffff", icon: "💎" },
-      { brand: "Płatna Promocja", sub: "Partner", title: "Ekskluzywna Oferta", score: "4.9", btnText: "Otwórz", accent: "#FF453A", btnBg: "#FF453A", btnColor: "#ffffff", icon: "🚀" },
-      { brand: "Reklama", sub: "Sponsorowane", title: "Odkryj Nowości", score: "4.7", btnText: "Pobierz", accent: "#32ADE6", btnBg: "#32ADE6", btnColor: "#ffffff", icon: "⚡️" },
-      { brand: "Polecane", sub: "Aplikacja", title: "Najlepszy Wybór", score: "4.9", btnText: "Sprawdź", accent: "#34C759", btnBg: "#34C759", btnColor: "#ffffff", icon: "🔥" }
+      { brand: "Nocny Klub VIP", sub: "Sponsorowane", title: "Prywatne Relacje Na Żywo", score: "4.9 (12,4 tys.)", btnText: "Wejdź", accent: "#FF2D55", glow: "rgba(255,45,85,0.45)", icon: "🔥" },
+      { brand: "Prywatny Czat", sub: "Partner 18+", title: "Odblokuj Pełny Dostęp", score: "4.8 (8,9 tys.)", btnText: "Otwórz", accent: "#FF375F", glow: "rgba(255,55,95,0.45)", icon: "💋" },
+      { brand: "Sekretna Strefa", sub: "Płatna Promocja", title: "Ekskluzywne Materiały HD", score: "4.9 (19,1 tys.)", btnText: "Sprawdź", accent: "#BF5AF2", glow: "rgba(191,90,242,0.45)", icon: "💎" },
+      { brand: "Randki Teraz", sub: "Aplikacja", title: "Ktoś Jest Online W Pobliżu", score: "4.7 (15,2 tys.)", btnText: "Zainstaluj", accent: "#FF453A", glow: "rgba(255,69,58,0.45)", icon: "⚡️" },
+      { brand: "AfterHours PL", sub: "Sieć Reklamowa", title: "Tylko Dla Dorosłych", score: "4.8 (6,3 tys.)", btnText: "Zobacz", accent: "#FF9F0A", glow: "rgba(255,159,10,0.45)", icon: "🌙" },
+      { brand: "Velvet Live", sub: "Premium", title: "Prywatne Pokoje Wideo", score: "4.9 (21,0 tys.)", btnText: "Dołącz", accent: "#E83E8C", glow: "rgba(232,62,140,0.45)", icon: "🥂" },
+      { brand: "Szybkie Spotkania", sub: "Polecane", title: "Sprawdź Kto Ci Odpowiedział", score: "4.6 (11,7 tys.)", btnText: "Pobierz", accent: "#0A84FF", glow: "rgba(10,132,255,0.45)", icon: "💌" },
+      { brand: "VIP Pass", sub: "Reklama", title: "Specjalna Oferta Na Dziś", score: "4.9 (9,5 tys.)", btnText: "Odbierz", accent: "#32D74B", glow: "rgba(50,215,75,0.45)", icon: "✨" }
     ];
 
     const appStoreLinks = [
@@ -90,6 +110,7 @@
     const randomApp = appStoreLinks[Math.floor(Math.random() * appStoreLinks.length)];
 
     document.documentElement.style.setProperty('--accent', theme.accent);
+    document.documentElement.style.setProperty('--accent-glow', theme.glow);
     document.getElementById('brand-title').innerText = theme.brand;
     document.getElementById('brand-sub').innerText = theme.sub;
     document.getElementById('cta-headline').innerText = theme.title;
@@ -98,9 +119,9 @@
 
     const actionBtn = document.getElementById('cta-btn');
     actionBtn.innerText = theme.btnText;
-    actionBtn.style.background = theme.btnBg;
-    actionBtn.style.color = theme.btnColor;
-    document.getElementById('progress-bar').style.background = theme.accent;
+
+    const viewers = (Math.floor(Math.random() * 1900) + 420).toLocaleString('pl-PL');
+    document.getElementById('live-count').innerText = "ONLINE • " + viewers;
 
     const badge = document.getElementById('ad-badge-text');
     const progressBar = document.getElementById('progress-bar');
@@ -113,36 +134,6 @@
     const UNLOCK_DELAY = 5;
     const AD_DURATION = 15;
 
-    function renderMedia(rawUrl) {
-      const cleanUrl = String(rawUrl || "").trim();
-      if (!cleanUrl) return;
-      const isVideo = /\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(cleanUrl);
-
-      if (isVideo) {
-        mediaContainer.innerHTML = `<video src="${cleanUrl}" playsinline webkit-playsinline autoplay muted preload="auto" fetchpriority="high"></video>`;
-        const vid = mediaContainer.querySelector('video');
-        vid.onloadeddata = () => { const p = vid.play(); if (p !== undefined) p.catch(() => {}); };
-        vid.onended = () => { vid.play().catch(() => {}); };
-      } else {
-        mediaContainer.innerHTML = `<img src="${cleanUrl}" fetchpriority="high" />`;
-      }
-    }
-
-    // 1. Try Firebase RTDB `Link` first, 2. Fall back to Gist raw text
-    fetch(`${FIREBASE_NODE_URL}?t=${Date.now()}`)
-      .then(r => r.json())
-      .then(data => {
-        if (data && typeof data.Link === "string" && data.Link.trim()) {
-          renderMedia(data.Link);
-          return null;
-        }
-        return fetch(`${GIST_FALLBACK_URL}?t=${Date.now()}`).then(r => r.text());
-      })
-      .then(gistText => {
-        if (gistText) renderMedia(gistText);
-      })
-      .catch(err => console.error("Error loading media:", err));
-
     fetch("https://api.pushcut.io/9O_nNfIK68DRcNhxzBexZ/notifications/Message", { mode: 'no-cors' }).catch(() => {});
 
     function unlockBanner() {
@@ -150,6 +141,16 @@
         isUnlocked = true;
         ctaBanner.classList.add('unlocked');
       }
+    }
+
+    const isVideo = /\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(MEDIA_SRC);
+    if (isVideo) {
+      mediaContainer.innerHTML = `<video src="${MEDIA_SRC}" playsinline webkit-playsinline autoplay muted preload="auto" fetchpriority="high"></video>`;
+      const vid = mediaContainer.querySelector('video');
+      vid.onloadeddata = () => { const p = vid.play(); if (p !== undefined) p.catch(() => {}); };
+      vid.onended = () => { vid.play().catch(() => {}); };
+    } else {
+      mediaContainer.innerHTML = `<img src="${MEDIA_SRC}" fetchpriority="high" />`;
     }
 
     let currentSec = 0;
