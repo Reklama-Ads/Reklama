@@ -84,7 +84,7 @@
     .bottom-mask.hidden { opacity: 0; }
 
     .cta-banner {
-      position: absolute; bottom: calc(env(safe-area-inset-bottom, 4px) + 10px); left: 14px; right: 60px;
+      position: absolute; bottom: calc(env(safe-area-inset-bottom, 4px) + 10px); left: 14px; right: 14px;
       border-radius: 15px; padding: 11px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
       z-index: 1000; text-decoration: none; pointer-events: none; opacity: 0.55; filter: saturate(0.75);
       box-shadow: 0 10px 24px rgba(0,0,0,0.65);
@@ -110,28 +110,25 @@
       transform: skewX(-25deg); animation: shimmer 2.8s infinite;
     }
 
-    .bottom-controls {
-      position: fixed; bottom: calc(env(safe-area-inset-bottom, 4px) + 12px); right: 14px; z-index: 1002;
-      display: flex; align-items: center; gap: 7px;
-    }
-
+    /* Sits right above the top-right corner of the CTA banner, then drops/jumps with it when hidden */
     .icon-btn {
+      position: fixed; right: 14px; bottom: calc(env(safe-area-inset-bottom, 4px) + 86px); z-index: 1002;
       width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.2);
       background: rgba(18,18,22,0.72); color: #fff; font-size: 15px;
       display: flex; align-items: center; justify-content: center; cursor: pointer;
       backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
       box-shadow: 0 8px 20px rgba(0,0,0,0.55);
-      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.25s ease;
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.25s ease;
     }
     .icon-btn:active { transform: scale(0.92); }
     .icon-btn.hidden { display: none; }
-    .icon-btn.jump-next {
-      border-color: var(--accent);
-      box-shadow: 0 8px 22px rgba(0,0,0,0.6), 0 0 14px var(--accent-glow);
-      animation: muteJump 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+    .icon-btn.banner-gone {
+      transform: translateY(74px);
+      animation: muteDropJump 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
     }
 
     .show-btn {
+      position: fixed; bottom: calc(env(safe-area-inset-bottom, 4px) + 12px); right: 14px; z-index: 1002;
       height: 36px; padding: 0 15px; border-radius: 999px;
       border: 1px solid rgba(255,255,255,0.22);
       background: rgba(18,18,22,0.75); color: #fff; font-size: 12px; font-weight: 800;
@@ -151,11 +148,11 @@
     @keyframes shimmer { 0% { left: -100%; } 20% { left: 200%; } 100% { left: 200%; } }
     @keyframes shimmerBg { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
     @keyframes pulseDot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.85); } }
-    @keyframes muteJump {
+    @keyframes muteDropJump {
       0% { transform: translateY(0) scale(1); }
-      35% { transform: translateY(-14px) scale(1.14); }
-      68% { transform: translateY(2px) scale(0.96); }
-      100% { transform: translateY(0) scale(1); }
+      55% { transform: translateY(84px) scale(1.12); }
+      80% { transform: translateY(68px) scale(0.96); }
+      100% { transform: translateY(74px) scale(1); }
     }
     @keyframes showPop {
       0% { transform: translateY(12px) scale(0.84); opacity: 0; }
@@ -197,11 +194,8 @@
     <div class="cta-button" id="cta-btn">Otwórz</div>
   </a>
 
-  <div class="bottom-controls">
-    <button class="icon-btn hidden" id="mute-btn" type="button" aria-label="Dźwięk">🔇</button>
-    <button class="show-btn hidden" id="show-btn" type="button">Pokaż</button>
-  </div>
-
+  <button class="icon-btn hidden" id="mute-btn" type="button" aria-label="Dźwięk">🔇</button>
+  <button class="show-btn hidden" id="show-btn" type="button">Pokaż</button>
   <div class="progress-bg"><div class="progress-bar" id="progress-bar"></div></div>
 
   <script>
@@ -274,25 +268,17 @@
       }
     }
 
-    function triggerMuteJump() {
-      if (muteBtn.classList.contains("hidden")) return;
-      muteBtn.classList.remove("jump-next");
-      void muteBtn.offsetWidth;
-      muteBtn.classList.add("jump-next");
-    }
-
     function setBannerHidden(hidden) {
-      const stateChanged = autoHidden !== hidden;
       autoHidden = hidden;
       ctaBanner.classList.toggle("auto-hidden", hidden);
       bottomMask.classList.toggle("hidden", hidden);
       liveBadge.classList.toggle("hidden", hidden);
       showBtn.classList.toggle("hidden", !hidden);
 
-      if (stateChanged && hidden) {
-        triggerMuteJump();
-      } else if (!hidden) {
-        muteBtn.classList.remove("jump-next");
+      muteBtn.classList.remove("banner-gone");
+      if (hidden && !muteBtn.classList.contains("hidden")) {
+        void muteBtn.offsetWidth;
+        muteBtn.classList.add("banner-gone");
       }
     }
 
