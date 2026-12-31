@@ -45,8 +45,8 @@
 
     .top-bar {
       position: absolute; top: 0; left: 0; width: 100%;
-      padding: calc(env(safe-area-inset-top, 12px) + 12px) 15px 30px;
-      display: flex; justify-content: space-between; align-items: flex-start;
+      padding: calc(env(safe-area-inset-top, 12px) + 14px) 15px 28px;
+      display: flex; justify-content: space-between; align-items: center;
       z-index: 1000; pointer-events: none;
       background: linear-gradient(to bottom, rgba(0,0,0,0.74) 0%, transparent 100%);
       opacity: 0; animation: fadeInFast 0.25s ease 0.08s forwards;
@@ -65,7 +65,7 @@
     .age-pill { font-size: 10px; font-weight: 900; padding: 1px 6px; border-radius: 4px; background: var(--accent); color: #fff; }
     .sponsored-tag { font-size: 11px; opacity: 0.88; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; }
 
-    .right-badges { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+    .right-badges { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 4px; transform: translateY(4px); }
     .ad-badge { padding: 5px 12px; font-size: 12px; font-weight: 800; border-radius: 16px; color: #fff; text-transform: uppercase; letter-spacing: 0.5px; }
     .live-badge {
       display: flex; align-items: center; gap: 5px; padding: 3px 9px;
@@ -110,7 +110,6 @@
       transform: skewX(-25deg); animation: shimmer 2.8s infinite;
     }
 
-    /* Sits tightly above the top-right edge of the banner; hops left next to Pokaż when banner hides */
     .icon-btn {
       position: fixed; right: 14px; bottom: calc(env(safe-area-inset-bottom, 4px) + 74px); z-index: 1003;
       width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.2);
