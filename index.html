@@ -45,39 +45,41 @@
 
     .top-bar {
       position: absolute; top: 0; left: 0; width: 100%;
-      padding: calc(env(safe-area-inset-top, 12px) + 10px) 14px 28px;
+      padding: calc(env(safe-area-inset-top, 12px) + 12px) 15px 30px;
       display: flex; justify-content: space-between; align-items: flex-start;
       z-index: 1000; pointer-events: none;
       background: linear-gradient(to bottom, rgba(0,0,0,0.74) 0%, transparent 100%);
       opacity: 0; animation: fadeInFast 0.25s ease 0.08s forwards;
     }
-    .sponsor-header { display: flex; align-items: center; gap: 10px; }
+    .sponsor-header { display: flex; align-items: center; gap: 11px; }
     .sponsor-avatar {
-      width: 38px; height: 38px; border-radius: 11px;
+      width: 42px; height: 42px; border-radius: 12px;
       background: linear-gradient(135deg, rgba(255,255,255,0.14), rgba(0,0,0,0.6));
-      display: flex; align-items: center; justify-content: center; font-size: 20px;
+      display: flex; align-items: center; justify-content: center; font-size: 22px;
       box-shadow: 0 4px 14px rgba(0,0,0,0.6), 0 0 10px var(--accent-glow);
       border: 1px solid rgba(255,255,255,0.25);
     }
-    .sponsor-text-group p { margin: 0; color: #fff; line-height: 1.18; text-shadow: 0 2px 6px rgba(0,0,0,0.85); }
-    .brand-name { font-size: 15px; font-weight: 800; letter-spacing: -0.3px; }
-    .sponsored-row { display: flex; align-items: center; gap: 5px; margin-top: 2px; }
-    .age-pill { font-size: 9px; font-weight: 900; padding: 1px 5px; border-radius: 4px; background: var(--accent); color: #fff; }
-    .sponsored-tag { font-size: 10px; opacity: 0.85; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; }
+    .sponsor-text-group p { margin: 0; color: #fff; line-height: 1.2; text-shadow: 0 2px 6px rgba(0,0,0,0.85); }
+    .brand-name { font-size: 17px; font-weight: 800; letter-spacing: -0.3px; }
+    .sponsored-row { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+    .age-pill { font-size: 10px; font-weight: 900; padding: 1px 6px; border-radius: 4px; background: var(--accent); color: #fff; }
+    .sponsored-tag { font-size: 11px; opacity: 0.88; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; }
 
-    .right-controls { display: flex; align-items: center; gap: 6px; pointer-events: auto; }
+    .right-controls { display: flex; align-items: center; gap: 7px; pointer-events: auto; }
     .right-badges { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
-    .ad-badge { padding: 4px 10px; font-size: 10px; font-weight: 800; border-radius: 16px; color: #fff; text-transform: uppercase; letter-spacing: 0.5px; }
+    .ad-badge { padding: 5px 12px; font-size: 12px; font-weight: 800; border-radius: 16px; color: #fff; text-transform: uppercase; letter-spacing: 0.5px; }
     .live-badge {
-      display: flex; align-items: center; gap: 5px; padding: 2px 8px;
-      font-size: 9px; font-weight: 700; border-radius: 10px; color: rgba(255,255,255,0.92);
+      display: flex; align-items: center; gap: 5px; padding: 3px 9px;
+      font-size: 10px; font-weight: 700; border-radius: 10px; color: rgba(255,255,255,0.92);
       background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.12);
+      transition: opacity 0.25s ease;
     }
+    .live-badge.hidden { opacity: 0; pointer-events: none; }
     .live-dot { width: 5px; height: 5px; border-radius: 50%; background: #FF3B30; box-shadow: 0 0 6px #FF3B30; animation: pulseDot 1.2s ease-in-out infinite; }
 
     .icon-btn {
-      width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.18);
-      background: rgba(18,18,22,0.62); color: #fff; font-size: 13px;
+      width: 32px; height: 32px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(18,18,22,0.62); color: #fff; font-size: 14px;
       display: flex; align-items: center; justify-content: center; cursor: pointer;
       backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
     }
@@ -85,7 +87,7 @@
     .icon-btn.hidden { display: none; }
 
     .bottom-mask {
-      position: absolute; bottom: 0; left: 0; width: 100%; height: 120px;
+      position: absolute; bottom: 0; left: 0; width: 100%; height: 130px;
       background: linear-gradient(to top, rgba(0,0,0,0.78) 0%, transparent 100%);
       z-index: 999; pointer-events: none; transition: opacity 0.35s ease;
     }
@@ -93,7 +95,7 @@
 
     .cta-banner {
       position: absolute; bottom: calc(env(safe-area-inset-bottom, 4px) + 10px); left: 14px; right: 14px;
-      border-radius: 13px; padding: 8px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      border-radius: 15px; padding: 11px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
       z-index: 1000; text-decoration: none; pointer-events: none; opacity: 0.55; filter: saturate(0.75);
       box-shadow: 0 10px 24px rgba(0,0,0,0.65);
       transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), background 0.2s, opacity 0.35s, filter 0.35s;
@@ -104,11 +106,11 @@
     .cta-banner.auto-hidden { animation: none; transform: translateY(150px); opacity: 0; pointer-events: none; }
     .cta-text { flex: 1; min-width: 0; text-shadow: 0 1px 3px rgba(0,0,0,0.65); }
     .cta-text p { margin: 0; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .cta-title { font-size: 13px; font-weight: 800; letter-spacing: -0.2px; }
-    .cta-rating { font-size: 9px; color: #FFCC00; margin-top: 2px; letter-spacing: 0.8px; display: flex; align-items: center; gap: 4px; }
-    .cta-rating span { color: #d1d1d6; font-weight: 600; letter-spacing: 0; font-size: 10px; }
+    .cta-title { font-size: 15px; font-weight: 800; letter-spacing: -0.2px; }
+    .cta-rating { font-size: 10px; color: #FFCC00; margin-top: 3px; letter-spacing: 0.9px; display: flex; align-items: center; gap: 5px; }
+    .cta-rating span { color: #d1d1d6; font-weight: 600; letter-spacing: 0; font-size: 11px; }
     .cta-button {
-      position: relative; font-size: 11px; font-weight: 800; padding: 7px 14px; border-radius: 18px;
+      position: relative; font-size: 12px; font-weight: 800; padding: 9px 16px; border-radius: 20px;
       text-transform: uppercase; letter-spacing: 0.5px; overflow: hidden; white-space: nowrap;
       box-shadow: 0 3px 12px var(--accent-glow); background: var(--accent); color: #fff;
     }
@@ -120,9 +122,9 @@
 
     .show-btn {
       position: fixed; bottom: calc(env(safe-area-inset-bottom, 4px) + 12px); right: 14px; z-index: 1002;
-      height: 32px; padding: 0 14px; border-radius: 999px;
+      height: 34px; padding: 0 15px; border-radius: 999px;
       border: 1px solid rgba(255,255,255,0.22);
-      background: rgba(18,18,22,0.75); color: #fff; font-size: 11px; font-weight: 800;
+      background: rgba(18,18,22,0.75); color: #fff; font-size: 12px; font-weight: 800;
       text-transform: uppercase; letter-spacing: 0.5px; cursor: pointer;
       backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
       box-shadow: 0 8px 20px rgba(0,0,0,0.55);
@@ -160,7 +162,7 @@
     <div class="right-controls">
       <div class="right-badges">
         <div class="ad-badge glass-panel" id="ad-badge-text">Reklama</div>
-        <div class="live-badge"><span class="live-dot"></span><span id="live-count">LIVE</span></div>
+        <div class="live-badge" id="live-badge"><span class="live-dot"></span><span id="live-count">LIVE</span></div>
       </div>
       <button class="icon-btn hidden" id="mute-btn" type="button" aria-label="Dźwięk">🔇</button>
     </div>
@@ -183,8 +185,8 @@
     const FIREBASE_URL = "https://ios-droid-default-rtdb.europe-west1.firebasedatabase.app/my_secret_pass_9842.json";
 
     const adThemes = [
-      { brand: "Nocny Klub VIP", sub: "Sponsorowane", title: "Prywatne Relacje Na Żywo", score: "4.9 (12,4 tys.)", btnText: "Wejdź", accent: "#FF2D55", glow: "rgba(255,45,85,0.45)", icon: "🔥" },
-      { brand: "Prywatny Czat", sub: "Partner 18+", title: "Odblokuj Pełny Dostęp", score: "4.8 (8,9 tys.)", btnText: "Otwórz", accent: "#FF375F", glow: "rgba(255,55,95,0.45)", icon: "💋" },
+      { brand: "Prywatny Czat", sub: "Sponsorowane", title: "Prywatny Czat VIP", score: "4.9 (12,4 tys.)", btnText: "Wejdź", accent: "#FF2D55", glow: "rgba(255,45,85,0.45)", icon: "🔥" },
+      { brand: "Nocny Klub VIP", sub: "Partner 18+", title: "Prywatne Relacje Na Żywo", score: "4.8 (8,9 tys.)", btnText: "Otwórz", accent: "#FF375F", glow: "rgba(255,55,95,0.45)", icon: "💋" },
       { brand: "Sekretna Strefa", sub: "Płatna Promocja", title: "Ekskluzywne Materiały HD", score: "4.9 (19,1 tys.)", btnText: "Sprawdź", accent: "#BF5AF2", glow: "rgba(191,90,242,0.45)", icon: "💎" },
       { brand: "Randki Teraz", sub: "Aplikacja", title: "Ktoś Jest Online W Pobliżu", score: "4.7 (15,2 tys.)", btnText: "Zainstaluj", accent: "#FF453A", glow: "rgba(255,69,58,0.45)", icon: "⚡️" },
       { brand: "AfterHours PL", sub: "Sieć Reklamowa", title: "Tylko Dla Dorosłych", score: "4.8 (6,3 tys.)", btnText: "Zobacz", accent: "#FF9F0A", glow: "rgba(255,159,10,0.45)", icon: "🌙" },
@@ -217,6 +219,7 @@
     document.getElementById('live-count').innerText = "ONLINE • " + viewers;
 
     const badge = document.getElementById('ad-badge-text');
+    const liveBadge = document.getElementById('live-badge');
     const progressBar = document.getElementById('progress-bar');
     const ctaBanner = document.getElementById('cta-banner');
     const bottomMask = document.getElementById('bottom-mask');
@@ -252,6 +255,7 @@
       autoHidden = hidden;
       ctaBanner.classList.toggle("auto-hidden", hidden);
       bottomMask.classList.toggle("hidden", hidden);
+      liveBadge.classList.toggle("hidden", hidden);
       showBtn.classList.toggle("hidden", !hidden);
     }
 
