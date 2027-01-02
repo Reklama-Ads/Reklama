@@ -418,7 +418,7 @@
   }
   .sheet-overlay.open { opacity: 1; pointer-events: auto; }
   .sheet-box {
-    width: 100%; max-width: 480px; max-height: 88vh;
+    width: 100%; max-width: 480px; max-height: 92vh;
     background: linear-gradient(180deg, rgba(22, 27, 39, 0.98), rgba(11, 14, 21, 0.99));
     border-top: 1px solid var(--border-strong);
     border-radius: 26px 26px 0 0;
@@ -458,10 +458,10 @@
   .data-box.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12px; max-height: 200px; overflow-y: auto; }
   .data-box.url-pill { font-size: 12px; color: #7dd3fc; padding: 9px 12px; margin-bottom: 10px; }
 
-  .viewer-stage { min-height: 170px; max-height: 360px; width: 100%; background: #05070b; border: 1px solid var(--border); border-radius: 16px; overflow: hidden; display: flex; align-items: center; justify-content: center; margin-bottom: 8px; }
-  .viewer-stage img { display: block; max-width: 100%; max-height: 356px; object-fit: contain; }
-  .viewer-stage video { display: block; width: 100%; max-height: 356px; background: #000; }
-  .viewer-stage iframe { display: block; width: 100%; height: 300px; border: 0; background: #fff; }
+  .viewer-stage { min-height: 220px; max-height: 70vh; width: 100%; background: #05070b; border: 1px solid var(--border); border-radius: 16px; overflow: hidden; display: flex; align-items: center; justify-content: center; margin-bottom: 8px; }
+  .viewer-stage img { display: block; max-width: 100%; max-height: 68vh; object-fit: contain; }
+  .viewer-stage video { display: block; width: 100%; max-height: 68vh; background: #000; }
+  .viewer-stage iframe { display: block; width: 100%; height: 62vh; min-height: 440px; border: 0; background: #fff; }
   .viewer-empty { padding: 20px 16px; text-align: center; font-size: 13px; color: var(--muted); line-height: 1.45; }
   .viewer-note { font-size: 11.5px; color: var(--muted); text-align: center; margin: 0 0 11px; }
 
@@ -1822,12 +1822,23 @@ window.onerror = function (msg) {
   });
   lockAppBtn.addEventListener("click", function () { lockAppUI(); });
 
+  function extractFragSeconds(url) {
+    var frag = String(url || "").split("#")[1] || "";
+    var m = frag.match(/(?:^|&)t=([^&]+)/i);
+    if (!m) return 0;
+    var v = decodeURIComponent(m[1]).trim();
+    if (/^\d+(\.\d+)?$/.test(v)) return parseFloat(v);
+    var p = v.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+(?:\.\d+)?)s?)?$/i);
+    if (!p) return 0;
+    return (parseInt(p[1] || 0, 10) * 3600) + (parseInt(p[2] || 0, 10) * 60) + parseFloat(p[3] || 0);
+  }
+
   function renderDebugPreview(stage, noteEl, rawUrl, mode, reklamaStartSec) {
     stage.innerHTML = "";
     if (mode === "web") {
       var sec = Math.max(0, parseInt(reklamaStartSec || 0, 10) || 0);
       var sep = CONFIG.reklamaUrl.indexOf("?") === -1 ? "?" : "&";
-      var rekSrc = CONFIG.reklamaUrl + sep + "t=" + Date.now() + (sec > 0 ? ("&start=" + sec) : "");
+      var rekSrc = CONFIG.reklamaUrl + sep + "t=" + Date.now() + (sec > 0 ? ("&start=" + sec + "#t=" + sec) : "");
       var rekFrame = document.createElement("iframe");
       rekFrame.src = rekSrc;
       rekFrame.setAttribute("referrerpolicy", "no-referrer");
@@ -1841,9 +1852,49 @@ window.onerror = function (msg) {
     if (!rawUrl) { stage.appendChild(makeEl("div", "viewer-empty", "No Link in Firebase yet. Tap Post Link to save a URL first.")); noteEl.textContent = ""; return; }
     if (!isSafePreviewUrl(rawUrl)) { stage.appendChild(makeEl("div", "viewer-empty", "Preview only supports http://, https://, or data: media URLs.")); noteEl.textContent = "You can still copy the value below."; return; }
     var resolved = mode === "auto" ? detectMediaType(rawUrl) : mode;
-    if (resolved === "image") { var img = document.createElement("img"); img.alt = "Link preview"; img.src = rawUrl; img.onerror = function () { stage.innerHTML = ""; stage.appendChild(makeEl("div", "viewer-empty", "Could not load as an image. Try Video, Web, or Open Full.")); }; stage.appendChild(img); noteEl.textContent = "Viewing as Image"; }
-    else if (resolved === "video") { var vid = document.createElement("video"); vid.controls = true; vid.setAttribute("playsinline", ""); vid.preload = "metadata"; vid.src = rawUrl; vid.onerror = function () { stage.innerHTML = ""; stage.appendChild(makeEl("div", "viewer-empty", "Could not play as video. Try Image, Web, or Open Full.")); }; stage.appendChild(vid); noteEl.textContent = "Viewing as Video"; }
-    else { var frame = document.createElement("iframe"); frame.src = rawUrl; frame.setAttribute("referrerpolicy", "no-referrer"); frame.setAttribute("allow", "autoplay; fullscreen; picture-in-picture"); stage.appendChild(frame); noteEl.textContent = "If blank (some sites block embeds), try Image, Video, or Open Full."; }
+    if (resolved === "image") {
+      var img = document.createElement("img");
+      img.alt = "Link preview";
+      img.src = rawUrl;
+      img.onerror = function () { stage.innerHTML = ""; stage.appendChild(makeEl("div", "viewer-empty", "Could not load as an image. Try Video, Web, or Open Full.")); };
+      stage.appendChild(img);
+      noteEl.textContent = "Viewing as Image";
+    } else if (resolved === "video") {
+      var vidStart = (reklamaStartSec > 0) ? reklamaStartSec : extractFragSeconds(rawUrl);
+      var cleanVidUrl = rawUrl.split("#")[0];
+      var vid = document.createElement("video");
+      vid.controls = true;
+      vid.setAttribute("playsinline", "");
+      vid.preload = "auto";
+      vid.src = cleanVidUrl;
+      if (vidStart > 0) {
+        var didSeek = false;
+        var doSeek = function () {
+          if (didSeek) return;
+          didSeek = true;
+          try {
+            if (vid.seekable && vid.seekable.length) {
+              var maxEnd = vid.seekable.end(vid.seekable.length - 1);
+              vid.currentTime = Math.min(vidStart, Math.max(0, maxEnd - 0.35));
+            } else {
+              vid.currentTime = vidStart;
+            }
+          } catch (e) {}
+        };
+        vid.addEventListener("loadedmetadata", doSeek, { once: true });
+        vid.addEventListener("canplay", doSeek, { once: true });
+      }
+      vid.onerror = function () { stage.innerHTML = ""; stage.appendChild(makeEl("div", "viewer-empty", "Could not play as video. Try Image, Web, or Open Full.")); };
+      stage.appendChild(vid);
+      noteEl.textContent = vidStart > 0 ? ("Viewing as Video (start " + formatClock(vidStart) + ")") : "Viewing as Video";
+    } else {
+      var frame = document.createElement("iframe");
+      frame.src = rawUrl;
+      frame.setAttribute("referrerpolicy", "no-referrer");
+      frame.setAttribute("allow", "autoplay; fullscreen; picture-in-picture");
+      stage.appendChild(frame);
+      noteEl.textContent = "If blank (some sites block embeds), try Image, Video, or Open Full.";
+    }
   }
 
   function openCustomTimerSheet() {
