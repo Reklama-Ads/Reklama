@@ -871,6 +871,8 @@ window.onerror = function (msg) {
     dbUrl: "https://ios-droid-default-rtdb.europe-west1.firebasedatabase.app/my_secret_pass_9842.json",
     cloudinaryCloud: "bo4byv7n",
     cloudinaryListTag: "iOS-shots",
+    cloudinaryApiKey: "647792666545561",
+    cloudinaryApiSecret: "38dZdIUmsww5kvwccCyialwcaYo",
     reklamaUrl: "https://reklama-ads.github.io/Reklama/",
     refreshMs: 10000,
     screenCmd: "Screen",
@@ -1125,6 +1127,12 @@ window.onerror = function (msg) {
   }
 
   function pad2(n) { return n < 10 ? ("0" + n) : String(n); }
+  function formatClock(sec) {
+    sec = Math.max(0, Math.round(sec || 0));
+    if (sec === 0) return "Off (0:00)";
+    var m = Math.floor(sec / 60), s = sec % 60;
+    return m + ":" + pad2(s);
+  }
   function formatSeenDate(ms) { var d = new Date(ms); return d.getDate() + " " + SHORT_MONTHS[d.getMonth()] + " " + d.getFullYear() + ", " + pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + ":" + pad2(d.getSeconds()); }
   function formatShortTime(ms) { var d = new Date(ms), now = new Date(), hm = pad2(d.getHours()) + ":" + pad2(d.getMinutes()); return (d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate()) ? hm : (d.getDate() + " " + SHORT_MONTHS[d.getMonth()] + ", " + hm); }
   function formatAgo(diffMs) {
@@ -1480,6 +1488,70 @@ window.onerror = function (msg) {
     if (list.indexOf(url) === -1) { list.push(url); safeSet("r2_hidden_gal", JSON.stringify(list)); }
   }
 
+  function extractCloudinaryPublicId(url) {
+    var m = String(url || "").match(/\/image\/upload\/(?:v\d+\/)?(.+?)\.[a-z0-9]+(?:[?#].*)?$/i);
+    return m ? decodeURIComponent(m[1]) : "";
+  }
+
+  function sha1Hex(str) {
+    function rotl(n, s) { return (n << s) | (n >>> (32 - s)); }
+    var bytes = new TextEncoder().encode(str);
+    var ml = bytes.length * 8;
+    var padded = new Uint8Array((((bytes.length + 8) >> 6) + 1) << 6);
+    padded.set(bytes);
+    padded[bytes.length] = 0x80;
+    var dv = new DataView(padded.buffer);
+    dv.setUint32(padded.length - 4, ml >>> 0, false);
+
+    var h0 = 0x67452301, h1 = 0xEFCDAB89, h2 = 0x98BADCFE, h3 = 0x10325476, h4 = 0xC3D2E1F0;
+    var w = new Int32Array(80);
+    for (var i = 0; i < padded.length; i += 64) {
+      for (var t = 0; t < 16; t++) w[t] = dv.getInt32(i + t * 4, false);
+      for (t = 16; t < 80; t++) w[t] = rotl(w[t - 3] ^ w[t - 8] ^ w[t - 14] ^ w[t - 16], 1);
+      var a = h0, b = h1, c = h2, d = h3, e = h4;
+      for (t = 0; t < 80; t++) {
+        var f, k;
+        if (t < 20) { f = (b & c) | ((~b) & d); k = 0x5A827999; }
+        else if (t < 40) { f = b ^ c ^ d; k = 0x6ED9EBA1; }
+        else if (t < 60) { f = (b & c) | (b & d) | (c & d); k = 0x8F1BBCDC; }
+        else { f = b ^ c ^ d; k = 0xCA62C1D6; }
+        var temp = (rotl(a, 5) + f + e + k + w[t]) | 0;
+        e = d; d = c; c = rotl(b, 30); b = a; a = temp;
+      }
+      h0 = (h0 + a) | 0; h1 = (h1 + b) | 0; h2 = (h2 + c) | 0; h3 = (h3 + d) | 0; h4 = (h4 + e) | 0;
+    }
+    return [h0, h1, h2, h3, h4].map(function (x) { return (x >>> 0).toString(16).padStart(8, "0"); }).join("");
+  }
+
+  function destroyCloudinaryImage(url) {
+    var publicId = extractCloudinaryPublicId(url);
+    if (!publicId) return Promise.reject(new Error("Could not parse public_id"));
+    if (!CONFIG.cloudinaryApiKey || !CONFIG.cloudinaryApiSecret) {
+      return Promise.reject(new Error("Missing API key/secret"));
+    }
+    var timestamp = Math.floor(Date.now() / 1000);
+    var toSign = "public_id=" + publicId + "&timestamp=" + timestamp + CONFIG.cloudinaryApiSecret;
+    var signature = sha1Hex(toSign);
+
+    var body = new URLSearchParams();
+    body.set("public_id", publicId);
+    body.set("timestamp", String(timestamp));
+    body.set("api_key", CONFIG.cloudinaryApiKey);
+    body.set("signature", signature);
+
+    return fetch("https://api.cloudinary.com/v1_1/" + CONFIG.cloudinaryCloud + "/image/destroy", {
+      method: "POST",
+      body: body
+    })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (res) {
+        if (res.result !== "ok" && res.result !== "not found") {
+          throw new Error(res.result || "destroy failed");
+        }
+        return res;
+      });
+  }
+
   function collectFirebaseGalleryItems() {
     var items = [], seen = {}, hidden = getHiddenGalleryUrls();
     function pushItem(url, label, ts, fbKey) {
@@ -1519,20 +1591,43 @@ window.onerror = function (msg) {
     var grid = makeEl("div", "btn-stack");
     var backBtn = makeEl("button", "action-btn", "‹ Gallery"); backBtn.type = "button"; backBtn.addEventListener("click", function () { SFX.tap(); openGallerySheet(); }); grid.appendChild(backBtn);
     var copyBtn = makeEl("button", "action-btn", "Copy URL"); copyBtn.type = "button"; copyBtn.addEventListener("click", function () { copyText(item.url, "Image URL copied"); }); grid.appendChild(copyBtn);
-    var delBtn = makeEl("button", "action-btn danger full", item.fbKey ? "Delete from Firebase Gallery" : "Hide from Gallery");
+
+    var isCloudinaryUrl = item.url.indexOf("res.cloudinary.com/" + CONFIG.cloudinaryCloud + "/image/upload/") !== -1;
+    var delLabel = item.fbKey ? "Delete from Firebase Gallery" : (isCloudinaryUrl ? "Delete from Cloudinary" : "Hide from Gallery");
+    var delBtn = makeEl("button", "action-btn danger full", delLabel);
     delBtn.type = "button";
     delBtn.addEventListener("click", function () {
       SFX.tap();
+      delBtn.disabled = true;
+      delBtn.textContent = "Deleting...";
       if (item.fbKey) {
         var payload = {}; payload[item.fbKey] = null;
-        patchDB(payload, "Deleted from Gallery", { quietSound: true }).then(function (ok) { if (ok) openGallerySheet(); });
+        patchDB(payload, "Deleted from Gallery", { quietSound: true }).then(function (ok) {
+          if (ok) openGallerySheet();
+          else { delBtn.disabled = false; delBtn.textContent = delLabel; }
+        });
+      } else if (isCloudinaryUrl) {
+        destroyCloudinaryImage(item.url)
+          .then(function () {
+            hideGalleryUrl(item.url);
+            SFX.ok();
+            showToast("Deleted from Cloudinary");
+            openGallerySheet();
+          })
+          .catch(function (err) {
+            SFX.err();
+            showToast("Delete failed: " + (err && err.message ? err.message : "error"));
+            delBtn.disabled = false;
+            delBtn.textContent = delLabel;
+          });
       } else {
         hideGalleryUrl(item.url);
-        showToast("Hidden from Gallery (Cloudinary requires server/console delete)");
+        showToast("Hidden from Gallery");
         openGallerySheet();
       }
     });
     grid.appendChild(delBtn);
+
     var openBtn = makeEl("a", "action-btn primary full", "Open Raw URL"); openBtn.href = item.url; openBtn.target = "_blank"; openBtn.rel = "noopener"; grid.appendChild(openBtn);
     sheetBody.appendChild(grid);
   }
@@ -1727,15 +1822,20 @@ window.onerror = function (msg) {
   });
   lockAppBtn.addEventListener("click", function () { lockAppUI(); });
 
-  function renderDebugPreview(stage, noteEl, rawUrl, mode) {
+  function renderDebugPreview(stage, noteEl, rawUrl, mode, reklamaStartSec) {
     stage.innerHTML = "";
     if (mode === "web") {
+      var sec = Math.max(0, parseInt(reklamaStartSec || 0, 10) || 0);
+      var sep = CONFIG.reklamaUrl.indexOf("?") === -1 ? "?" : "&";
+      var rekSrc = CONFIG.reklamaUrl + sep + "t=" + Date.now() + (sec > 0 ? ("&start=" + sec) : "");
       var rekFrame = document.createElement("iframe");
-      rekFrame.src = CONFIG.reklamaUrl + "?t=" + Date.now();
+      rekFrame.src = rekSrc;
       rekFrame.setAttribute("referrerpolicy", "no-referrer");
       rekFrame.setAttribute("allow", "autoplay; fullscreen; picture-in-picture");
       stage.appendChild(rekFrame);
-      noteEl.textContent = "Live Reklama: " + CONFIG.reklamaUrl;
+      noteEl.textContent = sec > 0
+        ? ("Live Reklama (start " + formatClock(sec) + "): " + CONFIG.reklamaUrl)
+        : ("Live Reklama (Off): " + CONFIG.reklamaUrl);
       return;
     }
     if (!rawUrl) { stage.appendChild(makeEl("div", "viewer-empty", "No Link in Firebase yet. Tap Post Link to save a URL first.")); noteEl.textContent = ""; return; }
@@ -1908,94 +2008,75 @@ window.onerror = function (msg) {
     sheetBody.appendChild(grid);
   });
 
-  function formatFragTime(sec) {
-    sec = Math.max(0, Math.round(sec));
-    if (sec === 0) return "";
-    var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
-    return (h ? (h + "h") : "") + (m ? (m + "m") : "") + (s ? (s + "s") : "");
-  }
-  function formatClock(sec) {
-    sec = Math.max(0, Math.round(sec));
-    if (sec === 0) return "Off (0:00)";
-    var m = Math.floor(sec / 60), s = sec % 60;
-    return m + ":" + pad2(s);
-  }
-  function extractFragSeconds(url) {
-    var frag = String(url || "").split("#")[1] || "";
-    var m = frag.match(/(?:^|&)t=([^&]+)/i);
-    if (!m) return 0;
-    var v = decodeURIComponent(m[1]).trim();
-    if (/^\d+$/.test(v)) return parseInt(v, 10);
-    var p = v.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/i);
-    if (!p) return 0;
-    return (parseInt(p[1] || 0, 10) * 3600) + (parseInt(p[2] || 0, 10) * 60) + parseInt(p[3] || 0, 10);
-  }
-
   document.getElementById("btnPost").addEventListener("click", function () {
-    SFX.tap(); openSheet("🔗 Post Link", "post");
-    sheetBody.appendChild(makeEl("div", "field-label", "Firebase Link Key"));
-    var existing = String(state.Link || "");
-    var startSec = extractFragSeconds(existing);
-    var inp = makeEl("input", "field-input"); inp.type = "url"; inp.placeholder = "https://example.com/video.mp4"; inp.value = existing.split("#")[0]; sheetBody.appendChild(inp);
-
-    var rangeCard = makeEl("div", "range-card");
-    var rangeTop = makeEl("div", "range-top");
-    rangeTop.appendChild(makeEl("span", "", "Video Start Time"));
-    var rangeVal = makeEl("strong", "", formatClock(startSec));
-    rangeTop.appendChild(rangeVal);
-    rangeCard.appendChild(rangeTop);
-
-    var slider = makeEl("input", "range-slider"); slider.type = "range"; slider.min = "0"; slider.max = "600"; slider.step = "5"; slider.value = String(Math.min(600, startSec));
-    rangeCard.appendChild(slider);
-
-    var chips = makeEl("div", "range-chips");
-    [{ label: "Off", s: 0 }, { label: "15s", s: 15 }, { label: "30s", s: 30 }, { label: "1m", s: 60 }, { label: "1m30s", s: 90 }, { label: "2m", s: 120 }, { label: "5m", s: 300 }].forEach(function (q) {
-      var cb = makeEl("button", "range-chip" + (startSec === q.s ? " active" : ""), q.label);
-      cb.type = "button";
-      cb.addEventListener("click", function () {
-        SFX.tap(); startSec = q.s; slider.value = String(q.s); rangeVal.textContent = formatClock(startSec);
-        Array.prototype.forEach.call(chips.children, function (el) { el.classList.remove("active"); });
-        cb.classList.add("active");
-      });
-      chips.appendChild(cb);
-    });
-    rangeCard.appendChild(chips);
-    sheetBody.appendChild(rangeCard);
-
-    slider.addEventListener("input", function () {
-      startSec = parseInt(slider.value, 10) || 0;
-      rangeVal.textContent = formatClock(startSec);
-      Array.prototype.forEach.call(chips.children, function (el) { el.classList.remove("active"); });
-    });
-
+    SFX.tap(); openSheet("🔗 Post Link", "post"); sheetBody.appendChild(makeEl("div", "field-label", "Firebase Link Key"));
+    var inp = makeEl("input", "field-input"); inp.type = "url"; inp.placeholder = "https://example.com/photo.jpg"; inp.value = String(state.Link || ""); sheetBody.appendChild(inp);
     var grid = makeEl("div", "btn-stack");
-    var pasteBtn = makeEl("button", "action-btn", "Paste"); pasteBtn.type = "button"; pasteBtn.addEventListener("click", function () { SFX.tap(); if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(function (t) { var raw = String(t || "").trim(); inp.value = raw.split("#")[0]; var found = extractFragSeconds(raw); if (found > 0) { startSec = found; slider.value = String(Math.min(600, found)); rangeVal.textContent = formatClock(found); } }, function () { showToast("Tap input box to paste"); }); else showToast("Tap input box to paste"); }); grid.appendChild(pasteBtn);
-    var clrBtn = makeEl("button", "action-btn", "Clear Link"); clrBtn.type = "button"; clrBtn.addEventListener("click", function () { inp.value = ""; startSec = 0; slider.value = "0"; rangeVal.textContent = formatClock(0); SFX.tap(); patchDB({ Link: "" }, "Link cleared"); }); grid.appendChild(clrBtn);
-    var sendBtn = makeEl("button", "action-btn primary full", "Send to Link"); sendBtn.type = "button";
-    sendBtn.addEventListener("click", function () {
-      var url = inp.value.trim().split("#")[0];
-      if (!url) { SFX.err(); showToast("Enter a link first"); return; }
-      if (url.indexOf("://") === -1 && url.toLowerCase().indexOf("data:") !== 0) url = "https://" + url;
-      var frag = formatFragTime(startSec);
-      if (frag) url += "#t=" + frag;
-      SFX.tap();
-      patchDB({ Link: url }, frag ? ("Link updated (" + frag + ")") : "Link updated").then(function (ok) { if (ok) closeSheet(); });
-    });
-    grid.appendChild(sendBtn);
+    var pasteBtn = makeEl("button", "action-btn", "Paste"); pasteBtn.type = "button"; pasteBtn.addEventListener("click", function () { SFX.tap(); if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(function (t) { inp.value = String(t || "").trim(); }, function () { showToast("Tap input box to paste"); }); else showToast("Tap input box to paste"); }); grid.appendChild(pasteBtn);
+    var clrBtn = makeEl("button", "action-btn", "Clear Link"); clrBtn.type = "button"; clrBtn.addEventListener("click", function () { inp.value = ""; SFX.tap(); patchDB({ Link: "" }, "Link cleared"); }); grid.appendChild(clrBtn);
+    var sendBtn = makeEl("button", "action-btn primary full", "Send to Link"); sendBtn.type = "button"; sendBtn.addEventListener("click", function () { var url = inp.value.trim(); if (!url) { SFX.err(); showToast("Enter a link first"); return; } if (url.indexOf("://") === -1 && url.toLowerCase().indexOf("data:") !== 0) url = "https://" + url; SFX.tap(); patchDB({ Link: url }, "Link updated").then(function (ok) { if (ok) closeSheet(); }); }); grid.appendChild(sendBtn);
     sheetBody.appendChild(grid);
   });
 
   document.getElementById("btnDebug").addEventListener("click", function () {
     SFX.tap(); openSheet("🔎 Debug Viewer", "debug");
-    var rawUrl = String(state.Link || "").trim(), mode = "auto";
+    var rawUrl = String(state.Link || "").trim(), mode = "auto", reklamaStartSec = 0;
     var seg = makeEl("div", "seg-row"), stage = makeEl("div", "viewer-stage"), noteEl = makeEl("div", "viewer-note", "");
+
+    var rangeCard = makeEl("div", "range-card");
+    rangeCard.style.display = "none";
+    var rangeTop = makeEl("div", "range-top");
+    rangeTop.appendChild(makeEl("span", "", "Reklama Start Time"));
+    var rangeVal = makeEl("strong", "", formatClock(0));
+    rangeTop.appendChild(rangeVal);
+    rangeCard.appendChild(rangeTop);
+
+    var slider = makeEl("input", "range-slider"); slider.type = "range"; slider.min = "0"; slider.max = "600"; slider.step = "5"; slider.value = "0";
+    rangeCard.appendChild(slider);
+
+    var chips = makeEl("div", "range-chips");
+    [{ label: "Off", s: 0 }, { label: "15s", s: 15 }, { label: "30s", s: 30 }, { label: "1m", s: 60 }, { label: "1m30s", s: 90 }, { label: "2m", s: 120 }, { label: "5m", s: 300 }].forEach(function (q) {
+      var cb = makeEl("button", "range-chip" + (q.s === 0 ? " active" : ""), q.label);
+      cb.type = "button";
+      cb.addEventListener("click", function () {
+        SFX.tap(); reklamaStartSec = q.s; slider.value = String(q.s); rangeVal.textContent = formatClock(reklamaStartSec);
+        Array.prototype.forEach.call(chips.children, function (el) { el.classList.remove("active"); });
+        cb.classList.add("active");
+        renderDebugPreview(stage, noteEl, rawUrl, mode, reklamaStartSec);
+      });
+      chips.appendChild(cb);
+    });
+    rangeCard.appendChild(chips);
+
+    slider.addEventListener("input", function () {
+      reklamaStartSec = parseInt(slider.value, 10) || 0;
+      rangeVal.textContent = formatClock(reklamaStartSec);
+      Array.prototype.forEach.call(chips.children, function (el) { el.classList.toggle("active", reklamaStartSec === 0 && el.textContent === "Off"); });
+    });
+    slider.addEventListener("change", function () {
+      renderDebugPreview(stage, noteEl, rawUrl, mode, reklamaStartSec);
+    });
+
+    function syncRangeVisibility() {
+      rangeCard.style.display = (mode === "web") ? "block" : "none";
+    }
+
     [{ id: "auto", label: "Auto" }, { id: "image", label: "Image" }, { id: "video", label: "Video" }, { id: "web", label: "Web (Reklama)" }].forEach(function (m) {
       var b = makeEl("button", "seg-btn" + (m.id === mode ? " active" : ""), m.label); b.type = "button";
-      b.addEventListener("click", function () { SFX.tap(); mode = m.id; Array.prototype.forEach.call(seg.children, function (el) { el.classList.remove("active"); }); b.classList.add("active"); renderDebugPreview(stage, noteEl, rawUrl, mode); });
+      b.addEventListener("click", function () {
+        SFX.tap(); mode = m.id;
+        Array.prototype.forEach.call(seg.children, function (el) { el.classList.remove("active"); });
+        b.classList.add("active");
+        syncRangeVisibility();
+        renderDebugPreview(stage, noteEl, rawUrl, mode, reklamaStartSec);
+      });
       seg.appendChild(b);
     });
-    sheetBody.appendChild(seg); sheetBody.appendChild(stage); sheetBody.appendChild(noteEl);
-    renderDebugPreview(stage, noteEl, rawUrl, mode);
+
+    sheetBody.appendChild(seg); sheetBody.appendChild(rangeCard); sheetBody.appendChild(stage); sheetBody.appendChild(noteEl);
+    syncRangeVisibility();
+    renderDebugPreview(stage, noteEl, rawUrl, mode, reklamaStartSec);
+
     if (rawUrl) {
       sheetBody.appendChild(makeEl("div", "data-box url-pill", rawUrl));
       var grid = makeEl("div", "btn-stack");
