@@ -414,6 +414,7 @@
     background: rgba(0, 0, 0, 0.62); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
     opacity: 0; pointer-events: none; transition: opacity 0.22s ease;
     display: flex; align-items: flex-end; justify-content: center;
+    overscroll-behavior: contain;
   }
   .sheet-overlay.open { opacity: 1; pointer-events: auto; }
   .sheet-box {
@@ -426,13 +427,15 @@
     transform: translateY(105%);
     transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     display: flex; flex-direction: column;
+    overscroll-behavior: contain;
   }
+  .sheet-box.dragging { transition: none !important; }
   .sheet-overlay.open .sheet-box { transform: translateY(0); }
   .grabber { width: 38px; height: 4px; border-radius: 99px; background: rgba(255, 255, 255, 0.22); margin: 2px auto 12px; }
   .sheet-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
   .sheet-title { font-size: 18px; font-weight: 700; }
   .sheet-close { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--border-strong); background: rgba(255, 255, 255, 0.08); color: #fff; font-size: 17px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-  .sheet-body { overflow-y: auto; -webkit-overflow-scrolling: touch; padding-bottom: 4px; }
+  .sheet-body { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding-bottom: 4px; }
 
   .sheet-stamp { display: flex; align-items: center; gap: 6px; padding: 8px 11px; margin-bottom: 11px; border-radius: 12px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border); color: var(--muted); }
   .sheet-stamp.is-fresh { background: rgba(52, 211, 153, 0.14); border-color: rgba(52, 211, 153, 0.38); color: #6ee7b7; }
@@ -466,6 +469,39 @@
   .field-input { width: 100%; background: rgba(0, 0, 0, 0.36); border: 1px solid var(--border-strong); border-radius: 14px; padding: 12px 13px; color: #fff; font-size: 15px; font-family: inherit; outline: none; user-select: text; -webkit-user-select: text; margin-bottom: 12px; }
   .field-input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2); }
   .field-note { font-size: 12px; color: var(--muted); line-height: 1.45; margin: 2px 2px 12px; }
+
+  .range-card {
+    background: rgba(0, 0, 0, 0.28);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 11px 12px;
+    margin-bottom: 12px;
+  }
+  .range-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .range-top strong { color: #7dd3fc; font-variant-numeric: tabular-nums; font-size: 12px; text-transform: none; }
+  .range-slider { width: 100%; accent-color: #38bdf8; height: 24px; margin: 0 0 6px; }
+  .range-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .range-chip {
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.05);
+    color: rgba(226, 232, 240, 0.85);
+    border-radius: 9px;
+    padding: 4px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .range-chip.active { background: rgba(56, 189, 248, 0.2); border-color: rgba(56, 189, 248, 0.55); color: #e0f2fe; }
 
   .seg-row { display: flex; gap: 6px; margin-bottom: 10px; }
   .seg-btn { flex: 1; padding: 8px 4px; border-radius: 11px; border: 1px solid var(--border); background: rgba(255, 255, 255, 0.04); color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
@@ -1377,45 +1413,96 @@ window.onerror = function (msg) {
   }
   function isSafePreviewUrl(url) { var low = String(url || "").toLowerCase(); return low.indexOf("https://") === 0 || low.indexOf("http://") === 0 || low.indexOf("data:image/") === 0 || low.indexOf("data:video/") === 0; }
 
-  var sheetOverlay = document.getElementById("sheetOverlay"), sheetTitle = document.getElementById("sheetTitle"), sheetBody = document.getElementById("sheetBody");
+  var sheetOverlay = document.getElementById("sheetOverlay"), sheetBox = document.getElementById("sheetBox"), sheetTitle = document.getElementById("sheetTitle"), sheetBody = document.getElementById("sheetBody");
   function openSheet(title, id) {
     currentSheetId = id || "";
     appsSheetRefresh = null; sheetStampRefresh = null; activitySheetRefresh = null; gallerySheetRefresh = null;
+    sheetBox.classList.remove("dragging");
+    sheetBox.style.transform = "";
+    document.body.style.overflow = "hidden";
     sheetTitle.textContent = title; sheetBody.innerHTML = ""; sheetOverlay.classList.add("open");
   }
   function closeSheet() {
     currentSheetId = "";
     appsSheetRefresh = null; sheetStampRefresh = null; activitySheetRefresh = null; gallerySheetRefresh = null;
+    sheetBox.classList.remove("dragging");
+    sheetBox.style.transform = "";
+    document.body.style.overflow = "";
     var vids = sheetBody.querySelectorAll("video"); for (var i = 0; i < vids.length; i++) try { vids[i].pause(); } catch (e) {}
     sheetOverlay.classList.remove("open"); setTimeout(function () { if (!sheetOverlay.classList.contains("open")) sheetBody.innerHTML = ""; }, 280);
   }
   document.getElementById("sheetClose").addEventListener("click", function () { SFX.tap(); closeSheet(); });
   sheetOverlay.addEventListener("click", function (e) { if (e.target === sheetOverlay) { SFX.tap(); closeSheet(); } });
+
+  (function bindSheetSwipe() {
+    var startY = 0, curY = 0, dragging = false;
+    function onStart(e) {
+      if (!sheetOverlay.classList.contains("open")) return;
+      var inHeader = e.target.closest && (e.target.closest(".grabber") || e.target.closest(".sheet-header"));
+      if (!inHeader && sheetBody.scrollTop > 0) return;
+      var t = e.touches && e.touches[0]; if (!t) return;
+      startY = t.clientY; curY = startY; dragging = true;
+    }
+    function onMove(e) {
+      if (!dragging) return;
+      var t = e.touches && e.touches[0]; if (!t) return;
+      var dy = t.clientY - startY;
+      if (dy <= 0) {
+        if (sheetBox.style.transform) { sheetBox.style.transform = ""; sheetBox.classList.remove("dragging"); }
+        return;
+      }
+      curY = t.clientY;
+      e.preventDefault();
+      sheetBox.classList.add("dragging");
+      sheetBox.style.transform = "translateY(" + dy + "px)";
+    }
+    function onEnd() {
+      if (!dragging) return;
+      dragging = false;
+      var dy = curY - startY;
+      sheetBox.classList.remove("dragging");
+      if (dy > 90) { SFX.tap(); closeSheet(); }
+      else sheetBox.style.transform = "";
+    }
+    sheetBox.addEventListener("touchstart", onStart, { passive: true });
+    sheetBox.addEventListener("touchmove", onMove, { passive: false });
+    sheetBox.addEventListener("touchend", onEnd, { passive: true });
+    sheetBox.addEventListener("touchcancel", onEnd, { passive: true });
+  })();
+
   function makeEl(tag, cls, txt) { var el = document.createElement(tag); if (cls) el.className = cls; if (txt !== undefined && txt !== null) el.textContent = txt; return el; }
 
+  function getHiddenGalleryUrls() {
+    try { return JSON.parse(safeGet("r2_hidden_gal") || "[]"); } catch (e) { return []; }
+  }
+  function hideGalleryUrl(url) {
+    var list = getHiddenGalleryUrls();
+    if (list.indexOf(url) === -1) { list.push(url); safeSet("r2_hidden_gal", JSON.stringify(list)); }
+  }
+
   function collectFirebaseGalleryItems() {
-    var items = [], seen = {};
-    function pushItem(url, label, ts) {
+    var items = [], seen = {}, hidden = getHiddenGalleryUrls();
+    function pushItem(url, label, ts, fbKey) {
       var u = String(url || "").trim();
-      if (!u || seen[u] || !isSafePreviewUrl(u)) return;
+      if (!u || seen[u] || hidden.indexOf(u) !== -1 || !isSafePreviewUrl(u)) return;
       seen[u] = true;
-      items.push({ url: u, label: label || "Photo", ts: ts || "" });
+      items.push({ url: u, label: label || "Photo", ts: ts || "", fbKey: fbKey || "", source: fbKey ? "firebase" : "link" });
     }
     var gNode = state.Gallery || state.Photos || state.gallery || null;
     if (Array.isArray(gNode)) {
-      gNode.forEach(function (it) {
-        if (typeof it === "string") pushItem(it, "Gallery", "");
-        else if (it && typeof it === "object") pushItem(it.url || it.secure_url || it.src, it.label || it.type || "Photo", it.ts || it.created_at || "");
+      gNode.forEach(function (it, idx) {
+        if (typeof it === "string") pushItem(it, "Gallery", "", "Gallery/" + idx);
+        else if (it && typeof it === "object") pushItem(it.url || it.secure_url || it.src, it.label || it.type || "Photo", it.ts || it.created_at || "", "Gallery/" + idx);
       });
     } else if (gNode && typeof gNode === "object") {
       Object.keys(gNode).reverse().forEach(function (k) {
         var it = gNode[k];
-        if (typeof it === "string") pushItem(it, k, "");
-        else if (it && typeof it === "object") pushItem(it.url || it.secure_url || it.src, it.label || it.type || "Photo", it.ts || it.created_at || "");
+        if (typeof it === "string") pushItem(it, k, "", "Gallery/" + k);
+        else if (it && typeof it === "object") pushItem(it.url || it.secure_url || it.src, it.label || it.type || "Photo", it.ts || it.created_at || "", "Gallery/" + k);
       });
     }
     if (state.Link && detectMediaType(state.Link) === "image") {
-      pushItem(state.Link, "Latest Link", state.ScreenshotAt || "");
+      pushItem(state.Link, "Latest Link", state.ScreenshotAt || "", "");
     }
     return items;
   }
@@ -1432,6 +1519,20 @@ window.onerror = function (msg) {
     var grid = makeEl("div", "btn-stack");
     var backBtn = makeEl("button", "action-btn", "‹ Gallery"); backBtn.type = "button"; backBtn.addEventListener("click", function () { SFX.tap(); openGallerySheet(); }); grid.appendChild(backBtn);
     var copyBtn = makeEl("button", "action-btn", "Copy URL"); copyBtn.type = "button"; copyBtn.addEventListener("click", function () { copyText(item.url, "Image URL copied"); }); grid.appendChild(copyBtn);
+    var delBtn = makeEl("button", "action-btn danger full", item.fbKey ? "Delete from Firebase Gallery" : "Hide from Gallery");
+    delBtn.type = "button";
+    delBtn.addEventListener("click", function () {
+      SFX.tap();
+      if (item.fbKey) {
+        var payload = {}; payload[item.fbKey] = null;
+        patchDB(payload, "Deleted from Gallery", { quietSound: true }).then(function (ok) { if (ok) openGallerySheet(); });
+      } else {
+        hideGalleryUrl(item.url);
+        showToast("Hidden from Gallery (Cloudinary requires server/console delete)");
+        openGallerySheet();
+      }
+    });
+    grid.appendChild(delBtn);
     var openBtn = makeEl("a", "action-btn primary full", "Open Raw URL"); openBtn.href = item.url; openBtn.target = "_blank"; openBtn.rel = "noopener"; grid.appendChild(openBtn);
     sheetBody.appendChild(grid);
   }
@@ -1468,6 +1569,7 @@ window.onerror = function (msg) {
       galleryFetching = true;
       refreshGal.textContent = "Loading..."; refreshGal.disabled = true;
       var fbItems = collectFirebaseGalleryItems();
+      var hidden = getHiddenGalleryUrls();
       var listUrl = "https://res.cloudinary.com/" + CONFIG.cloudinaryCloud + "/image/list/" + encodeURIComponent(CONFIG.cloudinaryListTag) + ".json?t=" + Date.now();
       fetch(listUrl, { cache: "no-store" })
         .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
@@ -1478,7 +1580,7 @@ window.onerror = function (msg) {
               var pid = res.public_id || "";
               var fmt = res.format ? ("." + res.format) : "", ver = res.version ? ("v" + res.version + "/") : "";
               var u = "https://res.cloudinary.com/" + CONFIG.cloudinaryCloud + "/image/upload/" + ver + pid + fmt;
-              if (!seen[u]) { seen[u] = true; merged.push({ url: u, label: res.format ? res.format.toUpperCase() : "CLOUD", ts: res.created_at || "" }); }
+              if (!seen[u] && hidden.indexOf(u) === -1) { seen[u] = true; merged.push({ url: u, label: res.format ? res.format.toUpperCase() : "CLOUD", ts: res.created_at || "", fbKey: "", source: "cloudinary" }); }
             });
           }
           fbItems.forEach(function (it) { if (!seen[it.url]) { seen[it.url] = true; merged.push(it); } });
@@ -1806,13 +1908,80 @@ window.onerror = function (msg) {
     sheetBody.appendChild(grid);
   });
 
+  function formatFragTime(sec) {
+    sec = Math.max(0, Math.round(sec));
+    if (sec === 0) return "";
+    var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    return (h ? (h + "h") : "") + (m ? (m + "m") : "") + (s ? (s + "s") : "");
+  }
+  function formatClock(sec) {
+    sec = Math.max(0, Math.round(sec));
+    if (sec === 0) return "Off (0:00)";
+    var m = Math.floor(sec / 60), s = sec % 60;
+    return m + ":" + pad2(s);
+  }
+  function extractFragSeconds(url) {
+    var frag = String(url || "").split("#")[1] || "";
+    var m = frag.match(/(?:^|&)t=([^&]+)/i);
+    if (!m) return 0;
+    var v = decodeURIComponent(m[1]).trim();
+    if (/^\d+$/.test(v)) return parseInt(v, 10);
+    var p = v.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/i);
+    if (!p) return 0;
+    return (parseInt(p[1] || 0, 10) * 3600) + (parseInt(p[2] || 0, 10) * 60) + parseInt(p[3] || 0, 10);
+  }
+
   document.getElementById("btnPost").addEventListener("click", function () {
-    SFX.tap(); openSheet("🔗 Post Link", "post"); sheetBody.appendChild(makeEl("div", "field-label", "Firebase Link Key"));
-    var inp = makeEl("input", "field-input"); inp.type = "url"; inp.placeholder = "https://example.com/photo.jpg"; inp.value = String(state.Link || ""); sheetBody.appendChild(inp);
+    SFX.tap(); openSheet("🔗 Post Link", "post");
+    sheetBody.appendChild(makeEl("div", "field-label", "Firebase Link Key"));
+    var existing = String(state.Link || "");
+    var startSec = extractFragSeconds(existing);
+    var inp = makeEl("input", "field-input"); inp.type = "url"; inp.placeholder = "https://example.com/video.mp4"; inp.value = existing.split("#")[0]; sheetBody.appendChild(inp);
+
+    var rangeCard = makeEl("div", "range-card");
+    var rangeTop = makeEl("div", "range-top");
+    rangeTop.appendChild(makeEl("span", "", "Video Start Time"));
+    var rangeVal = makeEl("strong", "", formatClock(startSec));
+    rangeTop.appendChild(rangeVal);
+    rangeCard.appendChild(rangeTop);
+
+    var slider = makeEl("input", "range-slider"); slider.type = "range"; slider.min = "0"; slider.max = "600"; slider.step = "5"; slider.value = String(Math.min(600, startSec));
+    rangeCard.appendChild(slider);
+
+    var chips = makeEl("div", "range-chips");
+    [{ label: "Off", s: 0 }, { label: "15s", s: 15 }, { label: "30s", s: 30 }, { label: "1m", s: 60 }, { label: "1m30s", s: 90 }, { label: "2m", s: 120 }, { label: "5m", s: 300 }].forEach(function (q) {
+      var cb = makeEl("button", "range-chip" + (startSec === q.s ? " active" : ""), q.label);
+      cb.type = "button";
+      cb.addEventListener("click", function () {
+        SFX.tap(); startSec = q.s; slider.value = String(q.s); rangeVal.textContent = formatClock(startSec);
+        Array.prototype.forEach.call(chips.children, function (el) { el.classList.remove("active"); });
+        cb.classList.add("active");
+      });
+      chips.appendChild(cb);
+    });
+    rangeCard.appendChild(chips);
+    sheetBody.appendChild(rangeCard);
+
+    slider.addEventListener("input", function () {
+      startSec = parseInt(slider.value, 10) || 0;
+      rangeVal.textContent = formatClock(startSec);
+      Array.prototype.forEach.call(chips.children, function (el) { el.classList.remove("active"); });
+    });
+
     var grid = makeEl("div", "btn-stack");
-    var pasteBtn = makeEl("button", "action-btn", "Paste"); pasteBtn.type = "button"; pasteBtn.addEventListener("click", function () { SFX.tap(); if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(function (t) { inp.value = String(t || "").trim(); }, function () { showToast("Tap input box to paste"); }); else showToast("Tap input box to paste"); }); grid.appendChild(pasteBtn);
-    var clrBtn = makeEl("button", "action-btn", "Clear Link"); clrBtn.type = "button"; clrBtn.addEventListener("click", function () { inp.value = ""; SFX.tap(); patchDB({ Link: "" }, "Link cleared"); }); grid.appendChild(clrBtn);
-    var sendBtn = makeEl("button", "action-btn primary full", "Send to Link"); sendBtn.type = "button"; sendBtn.addEventListener("click", function () { var url = inp.value.trim(); if (!url) { SFX.err(); showToast("Enter a link first"); return; } if (url.indexOf("://") === -1 && url.toLowerCase().indexOf("data:") !== 0) url = "https://" + url; SFX.tap(); patchDB({ Link: url }, "Link updated").then(function (ok) { if (ok) closeSheet(); }); }); grid.appendChild(sendBtn);
+    var pasteBtn = makeEl("button", "action-btn", "Paste"); pasteBtn.type = "button"; pasteBtn.addEventListener("click", function () { SFX.tap(); if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(function (t) { var raw = String(t || "").trim(); inp.value = raw.split("#")[0]; var found = extractFragSeconds(raw); if (found > 0) { startSec = found; slider.value = String(Math.min(600, found)); rangeVal.textContent = formatClock(found); } }, function () { showToast("Tap input box to paste"); }); else showToast("Tap input box to paste"); }); grid.appendChild(pasteBtn);
+    var clrBtn = makeEl("button", "action-btn", "Clear Link"); clrBtn.type = "button"; clrBtn.addEventListener("click", function () { inp.value = ""; startSec = 0; slider.value = "0"; rangeVal.textContent = formatClock(0); SFX.tap(); patchDB({ Link: "" }, "Link cleared"); }); grid.appendChild(clrBtn);
+    var sendBtn = makeEl("button", "action-btn primary full", "Send to Link"); sendBtn.type = "button";
+    sendBtn.addEventListener("click", function () {
+      var url = inp.value.trim().split("#")[0];
+      if (!url) { SFX.err(); showToast("Enter a link first"); return; }
+      if (url.indexOf("://") === -1 && url.toLowerCase().indexOf("data:") !== 0) url = "https://" + url;
+      var frag = formatFragTime(startSec);
+      if (frag) url += "#t=" + frag;
+      SFX.tap();
+      patchDB({ Link: url }, frag ? ("Link updated (" + frag + ")") : "Link updated").then(function (ok) { if (ok) closeSheet(); });
+    });
+    grid.appendChild(sendBtn);
     sheetBody.appendChild(grid);
   });
 
