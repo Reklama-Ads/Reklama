@@ -1,0 +1,1864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Calculator" />
+<meta name="theme-color" content="#07090e" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2222%22 fill=%22%231c1c1e%22/><rect x=%2214%22 y=%2214%22 width=%2272%22 height=%2222%22 rx=%226%22 fill=%22%233a3a3c%22/><circle cx=%2226%22 cy=%2252%22 r=%228%22 fill=%22%238e8e93%22/><circle cx=%2250%22 cy=%2252%22 r=%228%22 fill=%22%238e8e93%22/><circle cx=%2274%22 cy=%2252%22 r=%228%22 fill=%22%23ff9f0a%22/><circle cx=%2226%22 cy=%2274%22 r=%228%22 fill=%22%23636366%22/><circle cx=%2250%22 cy=%2274%22 r=%228%22 fill=%22%23636366%22/><circle cx=%2274%22 cy=%2274%22 r=%228%22 fill=%22%23ff9f0a%22/></svg>" />
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2222%22 fill=%22%231c1c1e%22/><rect x=%2214%22 y=%2214%22 width=%2272%22 height=%2222%22 rx=%226%22 fill=%22%233a3a3c%22/><circle cx=%2226%22 cy=%2252%22 r=%228%22 fill=%22%238e8e93%22/><circle cx=%2250%22 cy=%2252%22 r=%228%22 fill=%22%238e8e93%22/><circle cx=%2274%22 cy=%2252%22 r=%228%22 fill=%22%23ff9f0a%22/><circle cx=%2226%22 cy=%2274%22 r=%228%22 fill=%22%23636366%22/><circle cx=%2250%22 cy=%2274%22 r=%228%22 fill=%22%23636366%22/><circle cx=%2274%22 cy=%2274%22 r=%228%22 fill=%22%23ff9f0a%22/></svg>" />
+<title>Calculator</title>
+<style>
+  :root {
+    --bg: #07090e;
+    --bg-locked: #0e070b;
+    --surface: rgba(19, 24, 35, 0.78);
+    --border: rgba(255, 255, 255, 0.085);
+    --border-strong: rgba(255, 255, 255, 0.14);
+    --text: #f1f5f9;
+    --muted: rgba(203, 213, 225, 0.56);
+    --accent: #34d399;
+    --warn: #fbbf24;
+    --danger: #f43f5e;
+    --blue: #38bdf8;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", sans-serif;
+    overflow-x: hidden;
+    transition: background 0.4s ease;
+  }
+  body.is-locked { background: var(--bg-locked); }
+
+  button, a { touch-action: manipulation; }
+
+  .ambient {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background:
+      radial-gradient(circle at 15% 5%, rgba(52, 211, 153, 0.14), transparent 45%),
+      radial-gradient(circle at 88% 12%, rgba(56, 189, 248, 0.13), transparent 44%),
+      radial-gradient(circle at 50% 95%, rgba(99, 102, 241, 0.11), transparent 52%);
+    transition: background 0.45s ease;
+  }
+  .ambient.is-locked {
+    background:
+      radial-gradient(circle at 18% 6%, rgba(244, 63, 94, 0.24), transparent 48%),
+      radial-gradient(circle at 85% 18%, rgba(190, 24, 93, 0.18), transparent 46%),
+      radial-gradient(circle at 50% 92%, rgba(136, 19, 55, 0.18), transparent 56%),
+      linear-gradient(180deg, rgba(36, 12, 22, 0.52) 0%, rgba(14, 7, 11, 0.25) 100%);
+  }
+
+  .panel {
+    position: relative;
+    z-index: 1;
+    max-width: 460px;
+    margin: 0 auto;
+    padding: calc(env(safe-area-inset-top) + 14px) 15px calc(env(safe-area-inset-bottom) + 34px);
+    transition: filter 0.25s ease, transform 0.25s ease, opacity 0.25s ease;
+  }
+  .panel.is-locked-ui {
+    filter: blur(22px);
+    transform: scale(0.97);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 2px 14px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+  .brand-text { min-width: 0; flex: 1; }
+  .brand-badge {
+    position: relative;
+    width: 40px; height: 40px; flex-shrink: 0; border-radius: 13px;
+    display: flex; align-items: center; justify-content: center; font-size: 21px;
+    background: linear-gradient(155deg, rgba(38, 48, 68, 0.9), rgba(18, 23, 34, 0.95));
+    border: 1px solid var(--border-strong);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    transition: all 0.35s ease;
+  }
+  .brand-badge.is-locked {
+    background: linear-gradient(155deg, rgba(95, 25, 48, 0.9), rgba(38, 12, 22, 0.95));
+    border-color: rgba(244, 63, 94, 0.42);
+    box-shadow: 0 8px 22px rgba(244, 63, 94, 0.22), inset 0 1px 0 rgba(255, 190, 205, 0.18);
+  }
+  .avatar-dot {
+    position: absolute; right: -3px; bottom: -3px; width: 13px; height: 13px; border-radius: 50%;
+    background: #64748b; border: 2.5px solid var(--bg);
+    transition: background 0.25s ease, box-shadow 0.25s ease, border-color 0.35s ease;
+  }
+  body.is-locked .avatar-dot { border-color: var(--bg-locked); }
+  .avatar-dot.is-online { background: var(--accent); box-shadow: 0 0 10px rgba(52, 211, 153, 0.85); }
+  .avatar-dot.is-away { background: var(--warn); box-shadow: 0 0 10px rgba(251, 191, 36, 0.8); }
+  .avatar-dot.is-offline { background: var(--danger); box-shadow: 0 0 10px rgba(244, 63, 94, 0.75); }
+
+  .brand-title { font-size: 20px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.1; }
+  .brand-sub { font-size: 11px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+  .chip-btn {
+    position: relative; overflow: hidden;
+    display: inline-flex; align-items: center; gap: 5px;
+    height: 32px; padding: 0 11px; border-radius: 999px;
+    border: 1px solid var(--border-strong);
+    background: rgba(255, 255, 255, 0.06);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    transition: transform 0.09s ease, background 0.15s ease, opacity 0.15s ease;
+  }
+  .chip-btn:active { transform: scale(0.95); background: rgba(255, 255, 255, 0.12); }
+  .chip-btn.icon-only { width: 32px; padding: 0; justify-content: center; font-size: 13.5px; }
+  .chip-btn.is-off { opacity: 0.48; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); animation: pulse 2s infinite; }
+  .chip-btn.is-off .dot { background: #64748b; box-shadow: none; animation: none; }
+  @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.85); } }
+  .spin { display: inline-block; }
+  .spinning .spin { animation: rotate360 0.7s linear infinite; }
+  @keyframes rotate360 { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+  .status-card {
+    background: linear-gradient(165deg, rgba(24, 30, 44, 0.78), rgba(13, 17, 26, 0.86));
+    backdrop-filter: blur(28px); -webkit-backdrop-filter: blur(28px);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 15px;
+    margin-bottom: 18px;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    transition: all 0.4s ease;
+  }
+  .status-card.is-locked {
+    background: linear-gradient(165deg, rgba(44, 17, 27, 0.82), rgba(20, 10, 15, 0.9));
+    border-color: rgba(244, 63, 94, 0.36);
+    box-shadow: 0 16px 36px rgba(244, 63, 94, 0.14), inset 0 1px 0 rgba(255, 180, 195, 0.14);
+  }
+  .status-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 11px; }
+  .status-label { font-size: 11px; font-weight: 700; letter-spacing: 0.09em; color: var(--muted); text-transform: uppercase; }
+  .status-card.is-locked .status-label { color: rgba(253, 164, 175, 0.85); }
+  .status-time { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  .presence-bar {
+    display: flex; flex-direction: column; gap: 3px;
+    padding: 10px 12px; margin-bottom: 9px; border-radius: 14px;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid var(--border);
+    transition: border-color 0.25s ease, background 0.25s ease;
+  }
+  .presence-bar.is-online { background: rgba(16, 185, 129, 0.1); border-color: rgba(52, 211, 153, 0.28); }
+  .presence-bar.is-away { background: rgba(245, 158, 11, 0.1); border-color: rgba(251, 191, 36, 0.28); }
+  .presence-bar.is-offline { background: rgba(244, 63, 94, 0.1); border-color: rgba(244, 63, 94, 0.28); }
+  .presence-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .presence-left { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+  .presence-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: #64748b; }
+  .presence-dot.is-online { background: var(--accent); box-shadow: 0 0 9px rgba(52, 211, 153, 0.9); animation: pulse 2s infinite; }
+  .presence-dot.is-away { background: var(--warn); box-shadow: 0 0 8px rgba(251, 191, 36, 0.85); }
+  .presence-dot.is-offline { background: var(--danger); box-shadow: 0 0 8px rgba(244, 63, 94, 0.85); }
+  .presence-state { font-size: 13px; font-weight: 700; color: var(--text); }
+  .presence-bar.is-online .presence-state { color: #6ee7b7; }
+  .presence-bar.is-away .presence-state { color: #fcd34d; }
+  .presence-bar.is-offline .presence-state { color: #fda4af; }
+  .presence-ago { font-size: 11.5px; font-weight: 600; color: rgba(226, 232, 240, 0.72); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .presence-lastseen { font-size: 11.5px; color: var(--muted); padding-left: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .last-cmd-bar {
+    position: relative; overflow: hidden; width: 100%;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 9px 12px; margin-bottom: 12px; border-radius: 13px;
+    border: 1px solid var(--border); background: rgba(0, 0, 0, 0.28);
+    color: var(--text); font-family: inherit; text-align: left; cursor: pointer;
+    transition: transform 0.08s ease, background 0.15s ease, border-color 0.2s ease;
+  }
+  .last-cmd-bar:active { transform: scale(0.985); background: rgba(255, 255, 255, 0.07); }
+  .last-cmd-bar.is-pending { border-color: rgba(251, 191, 36, 0.42); background: rgba(245, 158, 11, 0.1); }
+  .last-cmd-left { display: inline-flex; align-items: center; gap: 6px; min-width: 0; flex: 1; font-size: 12px; font-weight: 600; color: rgba(241, 245, 249, 0.9); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .last-cmd-right { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; font-size: 11.5px; font-weight: 700; color: #6ee7b7; font-variant-numeric: tabular-nums; }
+  .last-cmd-bar.is-pending .last-cmd-right { color: #fcd34d; }
+  .last-cmd-bar.is-empty .last-cmd-right { color: var(--muted); font-weight: 600; }
+  .last-cmd-chev { color: rgba(255, 255, 255, 0.35); font-size: 15px; line-height: 1; }
+
+  .pills { display: flex; flex-wrap: wrap; gap: 7px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 11px; border-radius: 11px; font-size: 12.5px; font-weight: 600;
+    background: rgba(255, 255, 255, 0.055);
+    border: 1px solid var(--border);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    color: var(--text); font-family: inherit;
+  }
+  .pill.pill-btn { position: relative; overflow: hidden; cursor: pointer; transition: transform 0.08s ease, background 0.15s ease, border-color 0.2s ease; }
+  .pill.pill-btn:active { transform: scale(0.95); filter: brightness(1.12); }
+  .pill.device-off { background: rgba(244, 63, 94, 0.15); border-color: rgba(244, 63, 94, 0.42); color: #fda4af; }
+  .pill.device-on { background: rgba(52, 211, 153, 0.14); border-color: rgba(52, 211, 153, 0.38); color: #6ee7b7; }
+  .pill.silent-btn { background: rgba(251, 191, 36, 0.12); border-color: rgba(251, 191, 36, 0.35); color: #fde68a; }
+  .pill.unlocked { background: rgba(52, 211, 153, 0.18); color: #a7f3d0; border-color: rgba(52, 211, 153, 0.42); font-weight: 700; }
+  .pill.locked { background: rgba(244, 63, 94, 0.22); color: #ffe4e6; border-color: rgba(244, 63, 94, 0.52); font-weight: 700; }
+  .pill.timer-active { background: rgba(251, 191, 36, 0.16); border-color: rgba(251, 191, 36, 0.45); color: #fde68a; font-variant-numeric: tabular-nums; }
+  .pill.cmd-active { background: rgba(56, 189, 248, 0.16); border-color: rgba(56, 189, 248, 0.45); color: #bae6fd; padding-right: 6px; }
+  .cmd-clear {
+    border: none; background: rgba(255, 255, 255, 0.16); color: #fff;
+    width: 18px; height: 18px; border-radius: 50%; font-size: 12px; font-weight: 700;
+    line-height: 1; display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; margin-left: 2px; padding: 0;
+  }
+  .cmd-clear:active { transform: scale(0.86); }
+  .bat-shell { position: relative; width: 23px; height: 11px; border: 1.5px solid rgba(255, 255, 255, 0.6); border-radius: 3px; padding: 1.5px; display: inline-flex; align-items: center; }
+  .bat-shell::after { content: ""; position: absolute; right: -3.5px; top: 2.5px; width: 2px; height: 4px; border-radius: 0 1.5px 1.5px 0; background: rgba(255, 255, 255, 0.6); }
+  .bat-fill { height: 100%; border-radius: 1px; background: var(--accent); width: 0%; transition: width 0.4s ease; }
+
+  .section-title {
+    display: flex; align-items: center; justify-content: space-between; gap: 7px;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.09em;
+    color: var(--muted); text-transform: uppercase; padding: 2px 6px 8px;
+  }
+  .section-title-left { display: inline-flex; align-items: center; gap: 6px; }
+
+  .quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; margin-bottom: 10px; }
+  .big-btn {
+    position: relative; overflow: hidden;
+    display: flex; align-items: center; gap: 11px;
+    padding: 15px 14px; border-radius: 18px;
+    border: 1px solid var(--border-strong);
+    color: var(--text); font-size: 15px; font-weight: 700; text-align: left; cursor: pointer;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    transition: transform 0.1s ease, box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+  }
+  .big-btn.lock-style { background: linear-gradient(155deg, rgba(63, 24, 38, 0.92), rgba(31, 14, 22, 0.95)); border-color: rgba(244, 63, 94, 0.32); }
+  .big-btn.lock-style.is-active-lock {
+    background: linear-gradient(155deg, #be123c, #6b1129);
+    border-color: rgba(253, 164, 175, 0.6);
+    box-shadow: 0 0 0 1px rgba(244, 63, 94, 0.35), 0 12px 28px rgba(225, 29, 72, 0.28), inset 0 1px 0 rgba(255, 228, 230, 0.25);
+  }
+  .big-btn.unlock-style { background: linear-gradient(155deg, rgba(16, 48, 43, 0.92), rgba(10, 26, 26, 0.95)); border-color: rgba(52, 211, 153, 0.3); }
+  .big-btn.unlock-style.is-active-unlock {
+    background: linear-gradient(155deg, #059669, #065f46);
+    border-color: rgba(110, 231, 183, 0.55);
+    box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.3), 0 12px 28px rgba(16, 185, 129, 0.22), inset 0 1px 0 rgba(209, 250, 229, 0.25);
+  }
+  .big-btn:active { transform: scale(0.97); }
+  .big-btn .tile-emoji { font-size: 21px; line-height: 1; flex-shrink: 0; }
+  .big-btn-body { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+  .big-btn small { display: block; font-size: 11px; font-weight: 500; opacity: 0.78; margin-top: 2px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .timer-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+    padding: 10px 11px; margin-bottom: 18px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+  .timer-card.tight { margin-bottom: 10px; }
+  .timer-top { display: flex; align-items: center; justify-content: space-between; padding: 0 2px 8px; font-size: 11px; color: var(--muted); font-weight: 600; }
+  .timer-top strong { color: #fde68a; font-variant-numeric: tabular-nums; font-weight: 700; }
+  .timer-top strong.is-blue { color: #7dd3fc; }
+  .timer-top strong.is-amber { color: #fde68a; }
+  .timer-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .timer-chip {
+    position: relative; overflow: hidden;
+    border: 1px solid var(--border); background: rgba(255, 255, 255, 0.04);
+    color: rgba(226, 232, 240, 0.78); border-radius: 10px; padding: 7px 2px;
+    font-size: 12px; font-weight: 700; text-align: center; cursor: pointer;
+    transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+  }
+  .timer-chip:active { transform: scale(0.95); }
+  .timer-chip.active { background: rgba(251, 191, 36, 0.18); border-color: rgba(251, 191, 36, 0.52); color: #fef3c7; }
+
+  .repeat-inline { display: flex; align-items: center; gap: 7px; }
+  .repeat-input {
+    flex: 1; min-width: 0; height: 36px;
+    background: rgba(0, 0, 0, 0.34); border: 1px solid var(--border-strong);
+    border-radius: 10px; padding: 0 12px; color: #fff; font-size: 15px; font-weight: 700;
+    font-family: inherit; outline: none; user-select: text; -webkit-user-select: text; font-variant-numeric: tabular-nums;
+  }
+  .repeat-input:focus { border-color: var(--blue); box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.22); }
+  .repeat-input.is-dirty { border-color: rgba(251, 191, 36, 0.65); }
+  .repeat-save {
+    position: relative; overflow: hidden; height: 36px; padding: 0 16px; border-radius: 10px;
+    border: 1px solid rgba(56, 189, 248, 0.45); background: rgba(14, 165, 233, 0.22);
+    color: #e0f2fe; font-size: 12.5px; font-weight: 700; cursor: pointer; flex-shrink: 0;
+  }
+  .repeat-save:active { transform: scale(0.95); }
+  .repeat-save.is-dirty { background: rgba(245, 158, 11, 0.85); border-color: rgba(253, 230, 138, 0.7); color: #1c1917; }
+  .repeat-reset {
+    position: relative; overflow: hidden; height: 36px; padding: 0 11px; border-radius: 10px;
+    border: 1px solid var(--border); background: rgba(255, 255, 255, 0.05);
+    color: rgba(226, 232, 240, 0.8); font-size: 12px; font-weight: 700; cursor: pointer; flex-shrink: 0;
+  }
+  .repeat-reset:active { transform: scale(0.95); }
+
+  .group {
+    background: var(--surface);
+    backdrop-filter: blur(26px); -webkit-backdrop-filter: blur(26px);
+    border: 1px solid var(--border); border-radius: 19px; overflow: hidden; margin-bottom: 18px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+  .row {
+    position: relative; overflow: hidden; width: 100%;
+    display: flex; align-items: center; gap: 13px; padding: 12px 14px;
+    background: transparent; border: none; border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    color: var(--text); text-align: left; cursor: pointer;
+    transition: transform 0.08s ease, background 0.12s ease;
+  }
+  .row:last-child { border-bottom: none; }
+  .row:active { background: rgba(255, 255, 255, 0.08); transform: scale(0.99); }
+  .row.is-sent { background: rgba(52, 211, 153, 0.12); }
+  .row:disabled, .row.is-disabled { cursor: not-allowed; }
+  .row:disabled:active, .row.is-disabled:active { background: transparent; transform: none; }
+  .row:disabled .icon, .row.is-disabled .icon { opacity: 0.35; filter: grayscale(0.5); }
+  .row:disabled .row-text, .row.is-disabled .row-text { opacity: 0.46; }
+  .row:disabled .row-end, .row.is-disabled .row-end { opacity: 0.32; }
+  .row.is-disabled .row-pill-btn { opacity: 1; cursor: pointer; }
+
+  .icon {
+    width: 36px; height: 36px; border-radius: 11px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; font-size: 18px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  }
+  .purple { background: linear-gradient(145deg, #6366f1, #4338ca); }
+  .slate  { background: linear-gradient(145deg, #475569, #1e293b); }
+  .blue   { background: linear-gradient(145deg, #0ea5e9, #0369a1); }
+  .red    { background: linear-gradient(145deg, #f43f5e, #be123c); }
+  .teal   { background: linear-gradient(145deg, #14b8a6, #0f766e); }
+  .amber  { background: linear-gradient(145deg, #f59e0b, #b45309); }
+  .gray   { background: linear-gradient(145deg, #64748b, #334155); }
+  .pink   { background: linear-gradient(145deg, #ec4899, #be185d); }
+  .emerald{ background: linear-gradient(145deg, #10b981, #047857); }
+
+  .row-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+  .row-title { display: block; font-size: 15px; font-weight: 600; line-height: 1.22; }
+  .row-sub { display: block; font-size: 12px; color: var(--muted); line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .row-meta-wrap { display: flex; align-items: center; margin-top: 2px; min-width: 0; }
+  .row-meta {
+    display: inline-flex; align-items: center; gap: 4px; max-width: 100%;
+    padding: 2px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 600;
+    line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+    background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(255, 255, 255, 0.07);
+    color: rgba(203, 213, 225, 0.5);
+  }
+  .row-meta.is-fresh { background: rgba(52, 211, 153, 0.14); border-color: rgba(52, 211, 153, 0.38); color: #6ee7b7; }
+  .row-meta.is-ok { background: rgba(52, 211, 153, 0.08); border-color: rgba(52, 211, 153, 0.24); color: #a7f3d0; }
+  .row-meta.is-old { background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.1); color: rgba(203, 213, 225, 0.72); }
+  .row-meta.is-pending { background: rgba(251, 191, 36, 0.16); border-color: rgba(251, 191, 36, 0.45); color: #fde68a; animation: pendingPulse 1.4s ease-in-out infinite; }
+  @keyframes pendingPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+
+  .row-pill-btn {
+    position: relative; overflow: hidden; flex-shrink: 0;
+    padding: 6px 11px; border-radius: 999px;
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    background: rgba(14, 165, 233, 0.18);
+    color: #bae6fd; font-size: 12px; font-weight: 700; cursor: pointer;
+    min-width: 48px; text-align: center;
+  }
+  .row-pill-btn:active { transform: scale(0.94); }
+  .row-pill-btn.is-sent { background: rgba(52, 211, 153, 0.22); border-color: rgba(52, 211, 153, 0.55); color: #6ee7b7; }
+  .row-end { display: flex; align-items: center; justify-content: center; flex-shrink: 0; min-width: 20px; color: rgba(255, 255, 255, 0.34); font-size: 20px; margin-left: 2px; }
+  .row-end .ok { color: #6ee7b7; font-size: 11.5px; font-weight: 800; background: rgba(52, 211, 153, 0.16); border: 1px solid rgba(52, 211, 153, 0.36); padding: 3px 8px; border-radius: 999px; }
+  .row-end .loader { width: 16px; height: 16px; border: 2px solid rgba(255, 255, 255, 0.22); border-top-color: #fff; border-radius: 50%; animation: rotate360 0.65s linear infinite; }
+
+  .ripple { position: absolute; border-radius: 50%; transform: scale(0); background: radial-gradient(circle, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0) 70%); animation: rippleAnim 0.45s ease-out forwards; pointer-events: none; }
+  @keyframes rippleAnim { to { transform: scale(2.8); opacity: 0; } }
+
+  .gallery-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+  .gal-card { position: relative; border-radius: 14px; overflow: hidden; background: rgba(0, 0, 0, 0.42); border: 1px solid var(--border); cursor: pointer; transition: transform 0.1s ease, border-color 0.15s ease; }
+  .gal-card:active { transform: scale(0.97); border-color: rgba(56, 189, 248, 0.55); }
+  .gal-thumb { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; display: block; background: #0b0f17; }
+  .gal-meta { padding: 7px 9px; font-size: 11px; color: var(--muted); display: flex; align-items: center; justify-content: space-between; gap: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gal-tag { color: #bae6fd; font-weight: 700; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.04em; }
+
+  .pin-overlay {
+    position: fixed; inset: 0; z-index: 100;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+    padding: calc(env(safe-area-inset-top) + 20px) 16px calc(env(safe-area-inset-bottom) + 28px);
+    background: #000000; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; overflow: hidden;
+  }
+  .pin-overlay.open { opacity: 1; pointer-events: auto; }
+  .calc-shell { width: 100%; max-width: 390px; display: flex; flex-direction: column; justify-content: flex-end; gap: 14px; }
+  .calc-display-wrap { width: 100%; padding: 0 12px 6px; text-align: right; min-height: 120px; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; }
+  .calc-expr { font-size: 20px; font-weight: 400; color: rgba(255, 255, 255, 0.48); min-height: 26px; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+  .calc-display { font-size: 76px; font-weight: 300; line-height: 1.05; letter-spacing: -0.02em; color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: clip; font-variant-numeric: tabular-nums; }
+  .calc-display.is-med { font-size: 58px; }
+  .calc-display.is-sm  { font-size: 44px; }
+  .calc-display.is-xs  { font-size: 32px; }
+  .calc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .calc-btn { width: 100%; aspect-ratio: 1 / 1; border-radius: 50%; border: none; background: #333333; color: #ffffff; font-family: inherit; font-size: 32px; font-weight: 400; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+  .calc-btn:active { filter: brightness(1.32); transform: scale(0.96); }
+  .calc-btn.is-fn { background: #a5a5a5; color: #000000; font-size: 26px; font-weight: 500; }
+  .calc-btn.is-op { background: #ff9f0a; color: #ffffff; font-size: 36px; font-weight: 500; }
+  .calc-btn.is-op.is-active { background: #ffffff; color: #ff9f0a; }
+  .calc-btn.is-zero { grid-column: span 2; aspect-ratio: auto; height: 100%; align-self: stretch; border-radius: 999px; justify-content: flex-start; padding-left: 30px; }
+
+  .sheet-overlay {
+    position: fixed; inset: 0; z-index: 40;
+    background: rgba(0, 0, 0, 0.62); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    opacity: 0; pointer-events: none; transition: opacity 0.22s ease;
+    display: flex; align-items: flex-end; justify-content: center;
+  }
+  .sheet-overlay.open { opacity: 1; pointer-events: auto; }
+  .sheet-box {
+    width: 100%; max-width: 480px; max-height: 88vh;
+    background: linear-gradient(180deg, rgba(22, 27, 39, 0.98), rgba(11, 14, 21, 0.99));
+    border-top: 1px solid var(--border-strong);
+    border-radius: 26px 26px 0 0;
+    padding: 10px 18px calc(env(safe-area-inset-bottom) + 20px);
+    box-shadow: 0 -20px 44px rgba(0, 0, 0, 0.65);
+    transform: translateY(105%);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    display: flex; flex-direction: column;
+  }
+  .sheet-overlay.open .sheet-box { transform: translateY(0); }
+  .grabber { width: 38px; height: 4px; border-radius: 99px; background: rgba(255, 255, 255, 0.22); margin: 2px auto 12px; }
+  .sheet-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .sheet-title { font-size: 18px; font-weight: 700; }
+  .sheet-close { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--border-strong); background: rgba(255, 255, 255, 0.08); color: #fff; font-size: 17px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .sheet-body { overflow-y: auto; -webkit-overflow-scrolling: touch; padding-bottom: 4px; }
+
+  .sheet-stamp { display: flex; align-items: center; gap: 6px; padding: 8px 11px; margin-bottom: 11px; border-radius: 12px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border); color: var(--muted); }
+  .sheet-stamp.is-fresh { background: rgba(52, 211, 153, 0.14); border-color: rgba(52, 211, 153, 0.38); color: #6ee7b7; }
+  .sheet-stamp.is-ok { background: rgba(52, 211, 153, 0.08); border-color: rgba(52, 211, 153, 0.24); color: #a7f3d0; }
+  .sheet-stamp.is-pending { background: rgba(251, 191, 36, 0.16); border-color: rgba(251, 191, 36, 0.45); color: #fde68a; }
+
+  .act-card { display: flex; align-items: center; gap: 11px; padding: 10px 12px; margin-bottom: 8px; border-radius: 14px; background: rgba(255, 255, 255, 0.045); border: 1px solid var(--border); }
+  .act-card.is-pending { background: rgba(251, 191, 36, 0.09); border-color: rgba(251, 191, 36, 0.32); }
+  .act-card.is-fresh { background: rgba(52, 211, 153, 0.09); border-color: rgba(52, 211, 153, 0.3); }
+  .act-icon { width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 17px; background: rgba(255, 255, 255, 0.07); border: 1px solid var(--border); }
+  .act-mid { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+  .act-title { font-size: 14px; font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .act-time { font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .act-badge { flex-shrink: 0; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; background: rgba(255, 255, 255, 0.07); color: var(--muted); border: 1px solid var(--border); white-space: nowrap; }
+  .act-badge.is-fresh { background: rgba(52, 211, 153, 0.18); border-color: rgba(52, 211, 153, 0.45); color: #6ee7b7; }
+  .act-badge.is-ok { background: rgba(52, 211, 153, 0.1); border-color: rgba(52, 211, 153, 0.28); color: #a7f3d0; }
+  .act-badge.is-pending { background: rgba(251, 191, 36, 0.18); border-color: rgba(251, 191, 36, 0.45); color: #fde68a; }
+
+  .data-box { background: rgba(0, 0, 0, 0.32); border: 1px solid var(--border); border-radius: 15px; padding: 12px 13px; font-size: 13.5px; line-height: 1.45; color: #e2e8f0; white-space: pre-wrap; word-break: break-word; user-select: text; -webkit-user-select: text; margin-bottom: 12px; }
+  .data-box.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12px; max-height: 200px; overflow-y: auto; }
+  .data-box.url-pill { font-size: 12px; color: #7dd3fc; padding: 9px 12px; margin-bottom: 10px; }
+
+  .viewer-stage { min-height: 170px; max-height: 360px; width: 100%; background: #05070b; border: 1px solid var(--border); border-radius: 16px; overflow: hidden; display: flex; align-items: center; justify-content: center; margin-bottom: 8px; }
+  .viewer-stage img { display: block; max-width: 100%; max-height: 356px; object-fit: contain; }
+  .viewer-stage video { display: block; width: 100%; max-height: 356px; background: #000; }
+  .viewer-stage iframe { display: block; width: 100%; height: 300px; border: 0; background: #fff; }
+  .viewer-empty { padding: 20px 16px; text-align: center; font-size: 13px; color: var(--muted); line-height: 1.45; }
+  .viewer-note { font-size: 11.5px; color: var(--muted); text-align: center; margin: 0 0 11px; }
+
+  .field-label { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; color: var(--muted); text-transform: uppercase; margin: 0 2px 6px; }
+  .field-input { width: 100%; background: rgba(0, 0, 0, 0.36); border: 1px solid var(--border-strong); border-radius: 14px; padding: 12px 13px; color: #fff; font-size: 15px; font-family: inherit; outline: none; user-select: text; -webkit-user-select: text; margin-bottom: 12px; }
+  .field-input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2); }
+  .field-note { font-size: 12px; color: var(--muted); line-height: 1.45; margin: 2px 2px 12px; }
+
+  .seg-row { display: flex; gap: 6px; margin-bottom: 10px; }
+  .seg-btn { flex: 1; padding: 8px 4px; border-radius: 11px; border: 1px solid var(--border); background: rgba(255, 255, 255, 0.04); color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .seg-btn.active { background: rgba(56, 189, 248, 0.2); border-color: rgba(56, 189, 248, 0.55); color: #e0f2fe; }
+
+  .btn-stack { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 6px; }
+  .btn-stack.top-gap { margin: 0 0 12px; grid-template-columns: 1.5fr 1fr; }
+  .action-btn {
+    position: relative; overflow: hidden; width: 100%; padding: 11px 12px;
+    border-radius: 14px; border: 1px solid var(--border-strong);
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff; font-size: 13.5px; font-weight: 700; text-align: center; text-decoration: none;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .action-btn:active { transform: scale(0.97); }
+  .action-btn.primary { background: linear-gradient(145deg, #0284c7, #0369a1); border-color: rgba(125, 211, 252, 0.4); }
+  .action-btn.is-sent { background: linear-gradient(145deg, #059669, #047857); border-color: rgba(110, 231, 183, 0.45); }
+  .action-btn.warn { background: rgba(245, 158, 11, 0.22); color: #fde68a; border-color: rgba(251, 191, 36, 0.45); }
+  .action-btn.danger { background: linear-gradient(145deg, #e11d48, #9f1239); border-color: rgba(253, 164, 175, 0.4); }
+  .action-btn.full { grid-column: 1 / -1; }
+
+  details.debug-more { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 6px; }
+  details.debug-more summary { cursor: pointer; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: var(--muted); text-transform: uppercase; padding: 8px 2px 10px; list-style: none; display: flex; align-items: center; justify-content: space-between; }
+  details.debug-more summary::-webkit-details-marker { display: none; }
+  details.debug-more summary::after { content: "▾"; font-size: 13px; }
+  details.debug-more[open] summary::after { content: "▴"; }
+
+  .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .stat-tile { background: rgba(255, 255, 255, 0.045); border: 1px solid var(--border); border-radius: 13px; padding: 9px 9px 8px; min-width: 0; }
+  .stat-lbl { font-size: 10px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
+  .stat-val { font-size: 14px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+  .stat-val.accent { color: #7dd3fc; }
+  .stat-val.ok { color: #6ee7b7; }
+  .stat-val.warn { color: #fde68a; }
+
+  .search-wrap { position: relative; margin-bottom: 9px; }
+  .search-input { width: 100%; background: rgba(0, 0, 0, 0.34); border: 1px solid var(--border); border-radius: 12px; padding: 9px 34px 9px 12px; color: #fff; font-size: 14px; font-family: inherit; outline: none; user-select: text; -webkit-user-select: text; }
+  .search-clear { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); width: 22px; height: 22px; border-radius: 50%; border: none; background: rgba(255, 255, 255, 0.16); color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; display: none; align-items: center; justify-content: center; padding: 0; }
+  .search-clear.show { display: flex; }
+
+  .list-meta { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: var(--muted); font-weight: 600; margin: 0 2px 8px; }
+  .app-item { background: rgba(255, 255, 255, 0.045); border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; margin-bottom: 8px; }
+  .app-item-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+  .app-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+  .rank-badge { flex-shrink: 0; min-width: 24px; height: 20px; padding: 0 5px; border-radius: 6px; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, 0.08); color: var(--muted); font-variant-numeric: tabular-nums; }
+  .rank-badge.r1 { background: rgba(251, 191, 36, 0.2); color: #fde68a; border: 1px solid rgba(251, 191, 36, 0.4); }
+  .rank-badge.r2 { background: rgba(203, 213, 225, 0.2); color: #e2e8f0; }
+  .rank-badge.r3 { background: rgba(217, 119, 6, 0.22); color: #fdba74; }
+  .app-name { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .app-right { display: flex; align-items: baseline; gap: 6px; flex-shrink: 0; }
+  .app-dur { font-size: 12.5px; font-weight: 700; color: #7dd3fc; font-variant-numeric: tabular-nums; }
+  .app-pct { font-size: 11px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .bar-track { height: 6px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); overflow: hidden; margin-bottom: 8px; }
+  .bar-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #38bdf8, #34d399); }
+  .app-item-btns { display: flex; gap: 7px; }
+  .mini-btn { padding: 5px 10px; border-radius: 9px; border: 1px solid var(--border); background: rgba(255, 255, 255, 0.06); color: #fff; font-size: 11.5px; font-weight: 600; cursor: pointer; }
+  .empty-state { text-align: center; padding: 20px 12px; font-size: 13px; color: var(--muted); background: rgba(0, 0, 0, 0.22); border-radius: 14px; border: 1px solid var(--border); margin-bottom: 10px; }
+
+  .log-title { font-size: 11px; font-weight: 700; letter-spacing: 0.07em; color: var(--muted); text-transform: uppercase; margin: 14px 0 8px; }
+  .log-row { display: flex; justify-content: space-between; gap: 10px; padding: 7px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.045); font-size: 12px; margin-bottom: 6px; }
+  .log-row .ok-tag { color: #6ee7b7; font-weight: 700; }
+  .log-row .err-tag { color: #fda4af; font-weight: 700; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 18px);
+    transform: translate(-50%, 16px) scale(0.96); z-index: 60;
+    display: flex; align-items: center; gap: 10px;
+    background: rgba(15, 23, 42, 0.94); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    color: #fff; border: 1px solid var(--border-strong);
+    padding: 10px 15px; border-radius: 999px; font-size: 13px; font-weight: 600;
+    box-shadow: 0 12px 26px rgba(0, 0, 0, 0.55); opacity: 0; pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0) scale(1); pointer-events: auto; }
+  .toast-undo { border: none; background: rgba(52, 211, 153, 0.2); color: #6ee7b7; padding: 4px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="ambient" id="ambientBg"></div>
+
+<div class="panel" id="appPanel">
+  <div class="header">
+    <div class="brand">
+      <div class="brand-badge" id="brandBadge">
+        <span>🤖</span>
+        <span class="avatar-dot" id="avatarDot" title="Device activity status"></span>
+      </div>
+      <div class="brand-text">
+        <div class="brand-title">iOSDroid</div>
+        <div class="brand-sub" id="syncMeta">Connecting...</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="chip-btn" id="liveBtn" type="button"><span class="dot"></span><span>Live</span></button>
+      <button class="chip-btn icon-only is-off" id="soundBtn" type="button" title="Toggle Sound">🔇</button>
+      <button class="chip-btn icon-only" id="lockAppBtn" type="button" title="Lock App">🔐</button>
+      <button class="chip-btn icon-only" id="refreshBtn" type="button" title="Refresh"><span class="spin">↻</span></button>
+    </div>
+  </div>
+
+  <div class="status-card" id="statusCard">
+    <div class="status-top">
+      <span class="status-label">Device Status</span>
+      <span class="status-time" id="statusTime">--:--:--</span>
+    </div>
+    <div class="presence-bar" id="presenceBar">
+      <div class="presence-head">
+        <div class="presence-left">
+          <span class="presence-dot" id="presenceDot"></span>
+          <span class="presence-state" id="presenceLabel">Checking activity...</span>
+        </div>
+        <span class="presence-ago" id="presenceAgo"></span>
+      </div>
+      <div class="presence-lastseen" id="lastSeenText">Last seen: --</div>
+    </div>
+    <button class="last-cmd-bar is-empty ripple-host" id="lastCmdBar" type="button" title="View all command timestamps">
+      <span class="last-cmd-left" id="lastCmdLeft">⚡ Command Activity</span>
+      <span class="last-cmd-right"><span id="lastCmdRight">No runs yet</span><span class="last-cmd-chev">›</span></span>
+    </button>
+    <div class="pills">
+      <div class="pill unlocked" id="pillLock"><span id="lockIcon">🔓</span><span id="lockText">Loading...</span></div>
+      <div class="pill timer-active" id="pillTimer" style="display:none;"><span>⏳</span><span id="timerPillText">--:--</span></div>
+      <div class="pill" id="pillBat"><span class="bat-shell"><span class="bat-fill" id="batFill"></span></span><span id="batText">--%</span></div>
+      <button class="pill pill-btn" id="pillDevice" type="button" title="Send cmd: Off">📱 --</button>
+      <div class="pill" id="pillApp">📲 --</div>
+      <div class="pill" id="pillCmd">
+        <span id="cmdText">🤖 StandBy</span>
+        <button class="cmd-clear" id="cmdResetBtn" type="button" style="display:none;" title="Reset cmd to Empty">×</button>
+      </div>
+      <button class="pill pill-btn silent-btn" id="pillSilent" type="button" title="Send cmd: Silent">🔇 Silent</button>
+    </div>
+  </div>
+
+  <div class="section-title"><span class="section-title-left">🔒 Security</span></div>
+  <div class="quick-grid">
+    <button class="big-btn lock-style ripple-host" id="btnLock" type="button">
+      <span class="tile-emoji">🔒</span>
+      <span class="big-btn-body">
+        <span>Lock</span>
+        <small id="lockBtnSub">Set Locked</small>
+      </span>
+    </button>
+    <button class="big-btn unlock-style ripple-host" id="btnUnlock" type="button">
+      <span class="tile-emoji">🔓</span>
+      <span class="big-btn-body">
+        <span>Unlock</span>
+        <small>Set Unlocked</small>
+      </span>
+    </button>
+  </div>
+
+  <div class="timer-card tight">
+    <div class="timer-top">
+      <span>Lock Timer</span>
+      <strong id="timerHint">Manual (no auto-unlock)</strong>
+    </div>
+    <div class="timer-row" id="timerBar">
+      <button class="timer-chip active ripple-host" type="button" data-mins="0">Manual</button>
+      <button class="timer-chip ripple-host" type="button" data-mins="15">15m</button>
+      <button class="timer-chip ripple-host" type="button" data-mins="30">30m</button>
+      <button class="timer-chip ripple-host" type="button" data-mins="60">1h</button>
+      <button class="timer-chip ripple-host" type="button" data-mins="custom">Custom</button>
+    </div>
+  </div>
+
+  <div class="timer-card">
+    <div class="timer-top">
+      <span>Lock Loop Repeat</span>
+      <strong class="is-blue" id="repeatHint">10× (default)</strong>
+    </div>
+    <div class="repeat-inline">
+      <input class="repeat-input" id="repeatInput" type="number" min="1" max="500" inputmode="numeric" placeholder="10" value="10" aria-label="Repeat count" />
+      <button class="repeat-save ripple-host" id="repeatSaveBtn" type="button">Save</button>
+      <button class="repeat-reset ripple-host" id="repeatResetBtn" type="button" title="Reset Repeat to default 10">10</button>
+    </div>
+  </div>
+
+  <div class="section-title"><span class="section-title-left">📸 Capture &amp; Gallery</span></div>
+  <div class="group">
+    <button class="row ripple-host" id="btnGallery" type="button">
+      <span class="icon emerald">🗂️</span>
+      <span class="row-text">
+        <span class="row-title">Gallery (Cloudinary)</span>
+        <span class="row-sub" id="subGallery">Photos &amp; screenshots from bo4byv7n</span>
+      </span>
+      <span class="row-end">›</span>
+    </button>
+    <button class="row ripple-host" id="btnScreenshot" type="button">
+      <span class="icon purple">🖼️</span>
+      <span class="row-text">
+        <span class="row-title">Take Screenshot</span>
+        <span class="row-sub">Sends cmd: Screenshot</span>
+        <span class="row-meta-wrap"><span class="row-meta" id="metaScreenshot">⚪ Not run yet</span></span>
+      </span>
+      <span class="row-end">›</span>
+    </button>
+    <button class="row ripple-host" id="btnPhotoFront" type="button">
+      <span class="icon slate">🤳</span>
+      <span class="row-text">
+        <span class="row-title">Photo (Front Camera)</span>
+        <span class="row-sub">Sends cmd: PhotoFront</span>
+        <span class="row-meta-wrap"><span class="row-meta" id="metaPhotoFront">⚪ Not run yet</span></span>
+      </span>
+      <span class="row-end">›</span>
+    </button>
+    <button class="row ripple-host" id="btnPhotoBack" type="button">
+      <span class="icon slate">📸</span>
+      <span class="row-text">
+        <span class="row-title">Photo (Back Camera)</span>
+        <span class="row-sub">Sends cmd: PhotoBack</span>
+        <span class="row-meta-wrap"><span class="row-meta" id="metaPhotoBack">⚪ Not run yet</span></span>
+      </span>
+      <span class="row-end">›</span>
+    </button>
+  </div>
+
+  <div class="section-title"><span class="section-title-left">📊 Live Data &amp; Utilities</span></div>
+  <div class="group">
+    <button class="row ripple-host" id="btnLocation" type="button">
+      <span class="icon red">📍</span>
+      <span class="row-text">
+        <span class="row-title">Location</span>
+        <span class="row-sub" id="subLocation">Waiting for Firebase...</span>
+        <span class="row-meta-wrap"><span class="row-meta" id="metaLocation">⚪ Not run yet</span></span>
+      </span>
+      <span class="row-end">›</span>
+    </button>
+    <div class="row ripple-host" id="btnApps" role="button" tabindex="0">
+      <span class="icon blue">⏱️</span>
+      <span class="row-text">
+        <span class="row-title">Time Spent</span>
+        <span class="row-sub" id="subApps">Waiting for Firebase...</span>
+        <span class="row-meta-wrap"><span class="row-meta" id="metaTime">⚪ Not run yet</span></span>
+      </span>
+      <button class="row-pill-btn" id="btnTimePull" type="button" title="Send cmd: Time">Pull</button>
+      <span class="row-end">›</span>
+    </div>
+    <button class="row ripple-host" id="btnClipboard" type="button">
+      <span class="icon teal">📎</span>
+      <span class="row-text">
+        <span class="row-title">Clipboard</span>
+        <span class="row-sub" id="subClipboard">Waiting for Firebase...</span>
+        <span class="row-meta-wrap"><span class="row-meta" id="metaClipboard">⚪ Not run yet</span></span>
+      </span>
+      <span class="row-end">›</span>
+    </button>
+    <button class="row ripple-host" id="btnScreen" type="button">
+      <span class="icon gray">📺</span>
+      <span class="row-text">
+        <span class="row-title">Screen</span>
+        <span class="row-sub" id="subScreen">Waiting for Firebase...</span>
+        <span class="row-meta-wrap"><span class="row-meta" id="metaScreen">⚪ Not run yet</span></span>
+      </span>
+      <span class="row-end">›</span>
+    </button>
+  </div>
+
+  <div class="section-title"><span class="section-title-left">⚡ Remote Actions</span></div>
+  <div class="group">
+    <button class="row ripple-host" id="btnPost" type="button">
+      <span class="icon amber">🔗</span>
+      <span class="row-text">
+        <span class="row-title">Post Link</span>
+        <span class="row-sub" id="subPost">Send a URL to Link</span>
+      </span>
+      <span class="row-end">›</span>
+    </button>
+    <button class="row ripple-host is-disabled" id="btnLinkCmd" type="button" disabled aria-disabled="true">
+      <span class="icon blue">📤</span>
+      <span class="row-text">
+        <span class="row-title">Link</span>
+        <span class="row-sub" id="subLink">No Link set — add one in Post Link</span>
+        <span class="row-meta-wrap"><span class="row-meta" id="metaLink">⚪ Not run yet</span></span>
+      </span>
+      <span class="row-end">›</span>
+    </button>
+    <button class="row ripple-host is-disabled" id="btnView" type="button" disabled aria-disabled="true">
+      <span class="icon pink">🌐</span>
+      <span class="row-text">
+        <span class="row-title">View URL</span>
+        <span class="row-sub" id="subView">No Link set — add one in Post Link</span>
+        <span class="row-meta-wrap"><span class="row-meta" id="metaView">⚪ Not run yet</span></span>
+      </span>
+      <span class="row-end">›</span>
+    </button>
+    <div class="row ripple-host is-disabled" id="btnUpdateCmd" role="button" tabindex="-1" aria-disabled="true">
+      <span class="icon purple">🚀</span>
+      <span class="row-text">
+        <span class="row-title">Update Shortcut</span>
+        <span class="row-sub" id="subUpdate">No Link set — tap Push to add one</span>
+        <span class="row-meta-wrap"><span class="row-meta" id="metaUpdate">⚪ Not run yet</span></span>
+      </span>
+      <button class="row-pill-btn" id="btnUpdatePush" type="button" title="Paste iCloud link & push Update">Push</button>
+      <span class="row-end">›</span>
+    </div>
+    <button class="row ripple-host" id="btnDebug" type="button">
+      <span class="icon gray">🔎</span>
+      <span class="row-text">
+        <span class="row-title">Debug</span>
+        <span class="row-sub" id="subDebug">Preview current Link &amp; Reklama</span>
+      </span>
+      <span class="row-end">›</span>
+    </button>
+  </div>
+</div>
+
+<!-- Calculator Lock Screen -->
+<div class="pin-overlay" id="pinOverlay" aria-label="Calculator">
+  <div class="calc-shell">
+    <div class="calc-display-wrap">
+      <div class="calc-expr" id="calcExpr"></div>
+      <div class="calc-display" id="calcDisplay">0</div>
+    </div>
+    <div class="calc-grid" id="calcPad">
+      <button class="calc-btn is-fn" type="button" id="calcClearBtn" data-action="clear">AC</button>
+      <button class="calc-btn is-fn" type="button" data-action="negate">+/−</button>
+      <button class="calc-btn is-fn" type="button" data-action="percent">%</button>
+      <button class="calc-btn is-op" type="button" data-op="/">÷</button>
+
+      <button class="calc-btn" type="button" data-digit="7">7</button>
+      <button class="calc-btn" type="button" data-digit="8">8</button>
+      <button class="calc-btn" type="button" data-digit="9">9</button>
+      <button class="calc-btn is-op" type="button" data-op="*">×</button>
+
+      <button class="calc-btn" type="button" data-digit="4">4</button>
+      <button class="calc-btn" type="button" data-digit="5">5</button>
+      <button class="calc-btn" type="button" data-digit="6">6</button>
+      <button class="calc-btn is-op" type="button" data-op="-">−</button>
+
+      <button class="calc-btn" type="button" data-digit="1">1</button>
+      <button class="calc-btn" type="button" data-digit="2">2</button>
+      <button class="calc-btn" type="button" data-digit="3">3</button>
+      <button class="calc-btn is-op" type="button" data-op="+">+</button>
+
+      <button class="calc-btn is-zero" type="button" data-digit="0">0</button>
+      <button class="calc-btn" type="button" data-action="decimal">.</button>
+      <button class="calc-btn is-op" type="button" data-action="equals">=</button>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom Sheet -->
+<div class="sheet-overlay" id="sheetOverlay">
+  <div class="sheet-box" id="sheetBox">
+    <div class="grabber"></div>
+    <div class="sheet-header">
+      <div class="sheet-title" id="sheetTitle">Panel</div>
+      <button class="sheet-close" id="sheetClose" type="button">×</button>
+    </div>
+    <div class="sheet-body" id="sheetBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast">
+  <span id="toastText"></span>
+  <button class="toast-undo" id="toastUndo" type="button" style="display:none;">Undo</button>
+</div>
+
+<script>
+window.onerror = function (msg) {
+  var el = document.getElementById("syncMeta");
+  if (el) el.textContent = "Err: " + String(msg || "script error");
+};
+
+(function () {
+  var CONFIG = {
+    dbUrl: "https://ios-droid-default-rtdb.europe-west1.firebasedatabase.app/my_secret_pass_9842.json",
+    cloudinaryCloud: "bo4byv7n",
+    cloudinaryListTag: "iOS-shots",
+    reklamaUrl: "https://reklama-ads.github.io/Reklama/",
+    refreshMs: 10000,
+    screenCmd: "Screen",
+    timeCmd: "Time",
+    debugShortcutUrl: "shortcuts://run-shortcut?name=R%202",
+    shortcutUrlPrefix: "https://www.icloud.com/shortcuts/",
+    pin: "55",
+    autoLockMs: 0,
+
+    repeatKey: "Repeat",
+    defaultRepeat: 10,
+    maxRepeat: 500,
+
+    lastSeenKey: "Date",
+    lastSeenFallbacks: ["date", "LastSeen", "lastSeen", "Last Seen", "last_seen", "Updated", "updated", "Timestamp", "timestamp", "Time", "time"],
+    onlineMins: 5,
+    awayMins: 30,
+    freshCmdMins: 5,
+    okCmdMins: 60
+  };
+
+  var COMMANDS = [
+    { id: "Screenshot", label: "Take Screenshot", icon: "🖼️", keys: ["ScreenshotAt"],     cmdMatch: "screenshot",                   metaId: "metaScreenshot", emptyLabel: "Not run yet" },
+    { id: "PhotoFront", label: "Photo (Front)",   icon: "🤳", keys: ["PhotoFrontAt"],     cmdMatch: "photofront",                   metaId: "metaPhotoFront", emptyLabel: "Not run yet" },
+    { id: "PhotoBack",  label: "Photo (Back)",    icon: "📸", keys: ["PhotoBackAt"],      cmdMatch: "photoback",                    metaId: "metaPhotoBack",  emptyLabel: "Not run yet" },
+    { id: "Location",   label: "Location",        icon: "📍", keys: ["LocationAt"],       cmdMatch: "location",                     metaId: "metaLocation",   emptyLabel: "Not run yet" },
+    { id: "Time",       label: "Time Spent",      icon: "⏱️", keys: ["TimeAt", "appsAt"], cmdMatch: CONFIG.timeCmd.toLowerCase(),   metaId: "metaTime",       emptyLabel: "Not run yet" },
+    { id: "Clipboard",  label: "Clipboard",       icon: "📎", keys: ["ClipboardAt"],      cmdMatch: "clipboard",                    metaId: "metaClipboard",  emptyLabel: "Not run yet" },
+    { id: "Screen",     label: "Screen",          icon: "📺", keys: ["ScreenAt"],         cmdMatch: CONFIG.screenCmd.toLowerCase(), metaId: "metaScreen",     emptyLabel: "Not run yet" },
+    { id: "Link",       label: "Link",            icon: "📤", keys: ["LinkAt"],           cmdMatch: "link",                         metaId: "metaLink",       emptyLabel: "Not run yet" },
+    { id: "View",       label: "View URL",        icon: "🌐", keys: ["ViewAt"],           cmdMatch: "view",                         metaId: "metaView",       emptyLabel: "Not run yet" },
+    { id: "Update",     label: "Update Shortcut", icon: "🚀", keys: ["UpdateAt"],         cmdMatch: "update",                       metaId: "metaUpdate",     emptyLabel: "Not run yet" }
+  ];
+
+  var NL = String.fromCharCode(10);
+  var CR = String.fromCharCode(13);
+  var SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  var MONTH_MAP = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11, sty: 0, lut: 1, kwi: 3, maj: 4, cze: 5, lip: 6, sie: 7, wrz: 8, paz: 9, "paź": 9, lis: 10, gru: 11 };
+
+  var memStore = {};
+  function safeGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return memStore[k] !== undefined ? memStore[k] : null; } }
+  function safeSet(k, v) { memStore[k] = String(v); try { window.localStorage.setItem(k, String(v)); } catch (e) {} }
+  function stripCR(s) { return String(s).split(CR).join(""); }
+  function isDigit(ch) { return ch >= "0" && ch <= "9"; }
+  function digitsOnly(s) { var out = ""; s = String(s || ""); for (var i = 0; i < s.length; i++) if (isDigit(s.charAt(i))) out += s.charAt(i); return out; }
+  function getActivePin() { var saved = safeGet("r2_calc_code"); return saved !== null ? digitsOnly(saved) : digitsOnly(CONFIG.pin); }
+
+  var state = {};
+  var fetching = false;
+  var hasLoadedOnce = false;
+  var lastSeenCmdMs = {};
+  var soundOn = safeGet("r2_sound") === "on";
+  var liveOn = safeGet("r2_live") !== "off";
+  var selectedMins = parseInt(safeGet("r2_lock_mins") || "0", 10);
+  if (isNaN(selectedMins) || selectedMins < 0) selectedMins = 0;
+  var repeatDirty = false;
+  var actionLog = [];
+  try { actionLog = JSON.parse(safeGet("r2_log") || "[]"); } catch (e) { actionLog = []; }
+  var expiredHandledAt = 0;
+  var expiredHandledRaw = "";
+
+  var appLocked = false;
+  var calcCurrent = "0", calcPrev = null, calcOp = null, calcWaitingNext = false, calcJustEvaluated = false, calcError = false, calcLastOp = null, calcLastOperand = null, calcExprText = "", calcRawEntry = "";
+  var currentSheetId = "", appsSheetRefresh = null, sheetStampRefresh = null, activitySheetRefresh = null, gallerySheetRefresh = null;
+  var timeSortMode = "most", timeShowAll = false, timeQuery = "";
+
+  var audioCtx = null;
+  function getAudioCtx() {
+    if (!soundOn) return null;
+    try {
+      if (!audioCtx) { var Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return null; audioCtx = new Ctx(); }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    } catch (e) { return null; }
+  }
+  function tone(freq, endFreq, dur, type, vol, delay) {
+    try {
+      var ctx = getAudioCtx(); if (!ctx) return;
+      var start = ctx.currentTime + (delay || 0), osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.type = type || "triangle"; osc.frequency.setValueAtTime(freq, start);
+      if (endFreq && endFreq !== freq) osc.frequency.exponentialRampToValueAtTime(Math.max(endFreq, 20), start + dur);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.linearRampToValueAtTime(vol || 0.14, start + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(start); osc.stop(start + dur + 0.015);
+    } catch (e) {}
+  }
+  var SFX = {
+    tap: function () { tone(520, 190, 0.038, "triangle", 0.12, 0); },
+    lock: function () { tone(240, 105, 0.095, "sawtooth", 0.09, 0); tone(150, 80, 0.08, "triangle", 0.14, 0.055); },
+    unlock: function () { tone(360, 560, 0.075, "triangle", 0.11, 0); tone(580, 820, 0.085, "sine", 0.1, 0.06); },
+    shutter: function () { tone(980, 220, 0.035, "square", 0.07, 0); tone(620, 160, 0.045, "triangle", 0.11, 0.035); },
+    ok: function () { tone(660, 660, 0.055, "sine", 0.09, 0); tone(880, 880, 0.075, "sine", 0.09, 0.055); },
+    err: function () { tone(190, 130, 0.14, "sawtooth", 0.09, 0); }
+  };
+
+  document.addEventListener("pointerdown", function (e) {
+    if (!e.target || !e.target.closest) return;
+    var host = e.target.closest(".ripple-host, .chip-btn, .action-btn, .row-pill-btn, .pill-btn");
+    if (!host || host.disabled || host.classList.contains("is-disabled") || host.getAttribute("aria-disabled") === "true") return;
+    var rect = host.getBoundingClientRect(), size = Math.max(rect.width, rect.height) * 0.85, rip = document.createElement("span");
+    rip.className = "ripple"; rip.style.width = size + "px"; rip.style.height = size + "px";
+    rip.style.left = (e.clientX - rect.left - size / 2) + "px"; rip.style.top = (e.clientY - rect.top - size / 2) + "px";
+    host.appendChild(rip); setTimeout(function () { if (rip.parentNode) rip.parentNode.removeChild(rip); }, 520);
+  });
+
+  var toastEl = document.getElementById("toast"), toastText = document.getElementById("toastText"), toastUndo = document.getElementById("toastUndo"), toastTimer = null, undoHandler = null;
+  toastUndo.addEventListener("click", function () { if (undoHandler) { var fn = undoHandler; undoHandler = null; toastEl.classList.remove("show"); fn(); } });
+  function showToast(msg, onUndo) {
+    toastText.textContent = msg;
+    if (onUndo) { undoHandler = onUndo; toastUndo.style.display = "inline-block"; }
+    else { undoHandler = null; toastUndo.style.display = "none"; }
+    toastEl.classList.add("show"); clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove("show"); undoHandler = null; }, onUndo ? 3600 : 2100);
+  }
+
+  function addLog(label, ok) {
+    actionLog.unshift({ ts: new Date().toTimeString().slice(0, 8), label: label, ok: ok });
+    if (actionLog.length > 10) actionLog.length = 10;
+    safeSet("r2_log", JSON.stringify(actionLog));
+  }
+
+  function copyText(txt, okMsg) {
+    function fallback() {
+      var ta = document.createElement("textarea"); ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.focus(); ta.select();
+      try { document.execCommand("copy"); SFX.ok(); showToast(okMsg || "Copied"); } catch (e) { SFX.err(); showToast("Copy blocked"); }
+      document.body.removeChild(ta);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function () { SFX.ok(); showToast(okMsg || "Copied"); }, fallback);
+    else fallback();
+  }
+
+  function setRowState(btn, mode) {
+    if (!btn) return;
+    var end = btn.querySelector(".row-end"); if (!end) return;
+    if (mode === "loading") end.innerHTML = '<span class="loader"></span>';
+    else if (mode === "ok") { btn.classList.add("is-sent"); end.innerHTML = '<span class="ok">&#10003; Sent</span>'; setTimeout(function () { btn.classList.remove("is-sent"); end.textContent = "›"; }, 1250); }
+    else end.textContent = "›";
+  }
+
+  function setPillState(el, mode, idleLabel, okLabel) {
+    if (!el) return;
+    if (mode === "loading") { el.textContent = "..."; el.disabled = true; }
+    else if (mode === "ok") { el.disabled = false; el.classList.add("is-sent"); el.textContent = okLabel || "Sent"; setTimeout(function () { el.classList.remove("is-sent"); el.textContent = idleLabel; }, 1300); }
+    else { el.disabled = false; el.classList.remove("is-sent"); el.textContent = idleLabel; }
+  }
+
+  function toIsoUtc(ms) { return new Date(ms).toISOString().slice(0, 19) + "Z"; }
+  function parseLockUntil(val) {
+    if (val === undefined || val === null) return 0;
+    if (typeof val === "number") return val > 1000000000000 ? val : (val > 1000000000 ? val * 1000 : 0);
+    var s = String(val).trim(); if (!s || s === "0") return 0;
+    var allDig = digitsOnly(s);
+    if (allDig && allDig.length === s.length) { var n = parseInt(allDig, 10); return n > 1000000000000 ? n : (n > 1000000000 ? n * 1000 : 0); }
+    var parsed = Date.parse(s); return (!isNaN(parsed) && parsed > 0) ? parsed : 0;
+  }
+
+  function hasLinkValue() { return String(state.Link || "").trim().length > 0; }
+  function isShortcutUrl(url) { var trimmed = String(url || "").trim(), prefix = CONFIG.shortcutUrlPrefix.toLowerCase(); return trimmed.toLowerCase().indexOf(prefix) === 0 && trimmed.length > prefix.length; }
+
+  function syncLinkDependentButtons() {
+    var linkVal = String(state.Link || "").trim(), hasLink = linkVal.length > 0, hasShortcut = isShortcutUrl(linkVal);
+    var btnLinkCmd = document.getElementById("btnLinkCmd"), btnView = document.getElementById("btnView"), btnUpdateCmd = document.getElementById("btnUpdateCmd");
+    if (btnLinkCmd) { btnLinkCmd.disabled = !hasLink; btnLinkCmd.classList.toggle("is-disabled", !hasLink); btnLinkCmd.setAttribute("aria-disabled", hasLink ? "false" : "true"); }
+    if (btnView) { btnView.disabled = !hasLink; btnView.classList.toggle("is-disabled", !hasLink); btnView.setAttribute("aria-disabled", hasLink ? "false" : "true"); }
+    if (btnUpdateCmd) { btnUpdateCmd.classList.toggle("is-disabled", !hasShortcut); btnUpdateCmd.setAttribute("aria-disabled", hasShortcut ? "false" : "true"); btnUpdateCmd.setAttribute("tabindex", hasShortcut ? "0" : "-1"); }
+    var subLink = document.getElementById("subLink"), subView = document.getElementById("subView"), subUpdate = document.getElementById("subUpdate");
+    if (subLink) subLink.textContent = hasLink ? ("Sends cmd: Link • " + linkVal) : "No Link set — add one in Post Link";
+    if (subView) subView.textContent = hasLink ? ("Sends cmd: View • " + linkVal) : "No Link set — add one in Post Link";
+    if (subUpdate) {
+      if (hasShortcut) subUpdate.textContent = "Sends cmd: Update • " + linkVal;
+      else if (hasLink) subUpdate.textContent = "Not an iCloud Shortcut link — tap Push";
+      else subUpdate.textContent = "No Link set — tap Push to add one";
+    }
+  }
+
+  var repeatInput = document.getElementById("repeatInput"), repeatSaveBtn = document.getElementById("repeatSaveBtn"), repeatResetBtn = document.getElementById("repeatResetBtn");
+  function getRepeatCount() {
+    var raw = state[CONFIG.repeatKey];
+    if (raw === undefined || raw === null || String(raw).trim() === "") return { val: CONFIG.defaultRepeat, isDefault: true };
+    var n = parseInt(digitsOnly(raw), 10);
+    return (isNaN(n) || n < 1) ? { val: CONFIG.defaultRepeat, isDefault: true } : { val: Math.min(CONFIG.maxRepeat, n), isDefault: false };
+  }
+  function updateRepeatDirtyUI() {
+    var info = getRepeatCount(), hint = document.getElementById("repeatHint");
+    if (!hint || !repeatInput || !repeatSaveBtn) return;
+    if (repeatDirty) {
+      var raw = repeatInput.value.trim(), preview = raw ? (digitsOnly(raw) || "?") : String(CONFIG.defaultRepeat);
+      repeatInput.classList.add("is-dirty"); repeatSaveBtn.classList.add("is-dirty"); hint.className = "is-amber";
+      hint.textContent = "Unsaved: " + preview + "× (tap Save)";
+    } else {
+      repeatInput.classList.remove("is-dirty"); repeatSaveBtn.classList.remove("is-dirty"); hint.className = "is-blue";
+      hint.textContent = info.isDefault ? (info.val + "× (default)") : (info.val + "× (Firebase)");
+    }
+  }
+  function syncRepeatUI() {
+    var info = getRepeatCount();
+    if (!((document.activeElement === repeatInput) || repeatDirty)) repeatInput.value = String(info.val);
+    updateRepeatDirtyUI();
+  }
+  function saveRepeatFromBox() {
+    var raw = repeatInput.value.trim(), n = raw ? parseInt(digitsOnly(raw), 10) : CONFIG.defaultRepeat;
+    if (!n || isNaN(n) || n < 1 || n > CONFIG.maxRepeat) { SFX.err(); showToast("Enter 1 to " + CONFIG.maxRepeat); return; }
+    repeatInput.value = String(n); repeatInput.blur();
+    var payload = {}; payload[CONFIG.repeatKey] = n; repeatDirty = false; updateRepeatDirtyUI(); SFX.tap();
+    patchDB(payload, "Repeat set to " + n + "×", { quietSound: true }).then(function (ok) { if (!ok) { repeatDirty = true; updateRepeatDirtyUI(); } });
+  }
+
+  function normalizeSpaces(s) { return String(s || "").replace(/[\u00A0\u202F\u2009]/g, " ").replace(/\s+/g, " ").trim(); }
+  function lookupMonth(tok) {
+    if (!tok) return -1;
+    var key = String(tok).toLowerCase().replace(/\./g, "").slice(0, 3);
+    if (Object.prototype.hasOwnProperty.call(MONTH_MAP, key)) return MONTH_MAP[key];
+    var alt = key.replace("ź", "z");
+    return Object.prototype.hasOwnProperty.call(MONTH_MAP, alt) ? MONTH_MAP[alt] : -1;
+  }
+  function parseFlexibleDate(val) {
+    if (val === undefined || val === null) return 0;
+    if (typeof val === "number") return val > 1000000000000 ? val : (val > 1000000000 ? val * 1000 : 0);
+    var raw = normalizeSpaces(val); if (!raw || raw === "0") return 0;
+    if (/^\d{10,13}$/.test(raw)) { var num = parseInt(raw, 10); return num > 1000000000000 ? num : (num * 1000); }
+    var minValid = 946684800000;
+    if (/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/.test(raw)) {
+      var iso = raw.replace(" ", "T").replace(/([+-]\d{2})(\d{2})$/, "$1:$2"), isoMs = Date.parse(iso);
+      if (!isNaN(isoMs) && isoMs > minValid) return isoMs;
+    }
+    var cleaned = raw.replace(/\s+at\s+/i, " ").replace(/^[A-Za-z]+,?\s+(?=\d|[A-Za-z])/, "");
+    var m1 = cleaned.match(/^(\d{1,2})\s+([A-Za-zżźćńółęąśŻŹĆŃÓŁĘĄŚ.]+),?\s+(\d{4}),?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(am|pm)?$/i);
+    if (m1) {
+      var mon1 = lookupMonth(m1[2]);
+      if (mon1 >= 0) {
+        var h1 = parseInt(m1[4], 10);
+        if (m1[7]) { var ap1 = m1[7].toLowerCase(); if (ap1 === "pm" && h1 < 12) h1 += 12; if (ap1 === "am" && h1 === 12) h1 = 0; }
+        var d1 = new Date(parseInt(m1[3], 10), mon1, parseInt(m1[1], 10), h1, parseInt(m1[5], 10), m1[6] ? parseInt(m1[6], 10) : 0).getTime();
+        if (!isNaN(d1) && d1 > minValid) return d1;
+      }
+    }
+    var m2 = cleaned.match(/^([A-Za-z.]+)\s+(\d{1,2}),?\s+(\d{4}),?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(am|pm)?$/i);
+    if (m2) {
+      var mon2 = lookupMonth(m2[1]);
+      if (mon2 >= 0) {
+        var h2 = parseInt(m2[4], 10);
+        if (m2[7]) { var ap2 = m2[7].toLowerCase(); if (ap2 === "pm" && h2 < 12) h2 += 12; if (ap2 === "am" && h2 === 12) h2 = 0; }
+        var d2 = new Date(parseInt(m2[3], 10), mon2, parseInt(m2[2], 10), h2, parseInt(m2[5], 10), m2[6] ? parseInt(m2[6], 10) : 0).getTime();
+        if (!isNaN(d2) && d2 > minValid) return d2;
+      }
+    }
+    var direct = Date.parse(cleaned);
+    return (!isNaN(direct) && direct > minValid) ? direct : 0;
+  }
+
+  function pad2(n) { return n < 10 ? ("0" + n) : String(n); }
+  function formatSeenDate(ms) { var d = new Date(ms); return d.getDate() + " " + SHORT_MONTHS[d.getMonth()] + " " + d.getFullYear() + ", " + pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + ":" + pad2(d.getSeconds()); }
+  function formatShortTime(ms) { var d = new Date(ms), now = new Date(), hm = pad2(d.getHours()) + ":" + pad2(d.getMinutes()); return (d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate()) ? hm : (d.getDate() + " " + SHORT_MONTHS[d.getMonth()] + ", " + hm); }
+  function formatAgo(diffMs) {
+    if (diffMs < 45000) return "just now";
+    if (diffMs < 3600000) return Math.max(1, Math.floor(diffMs / 60000)) + "m ago";
+    if (diffMs < 86400000) { var h = Math.floor(diffMs / 3600000), m = Math.floor((diffMs % 3600000) / 60000); return h + "h" + (m ? (" " + m + "m") : "") + " ago"; }
+    var days = Math.floor(diffMs / 86400000), rh = Math.floor((diffMs % 86400000) / 3600000);
+    return days + "d" + (rh ? (" " + rh + "h") : "") + " ago";
+  }
+
+  function findCmdDef(cmdId) { for (var i = 0; i < COMMANDS.length; i++) if (COMMANDS[i].id === cmdId) return COMMANDS[i]; return null; }
+  function getCmdStampInfo(def, srcObj) {
+    var obj = srcObj || state, bestMs = 0, bestRaw = "", bestKey = "", rawFallback = "", keyFallback = "";
+    for (var i = 0; i < def.keys.length; i++) {
+      var k = def.keys[i];
+      if (!Object.prototype.hasOwnProperty.call(obj, k)) continue;
+      var v = obj[k]; if (v === undefined || v === null) continue;
+      var s = String(v).trim(); if (!s) continue;
+      var ms = parseFlexibleDate(v);
+      if (ms > bestMs) { bestMs = ms; bestRaw = s; bestKey = k; }
+      else if (!rawFallback && ms === 0) { rawFallback = s; keyFallback = k; }
+    }
+    return { ms: bestMs, raw: bestMs > 0 ? bestRaw : rawFallback, key: bestMs > 0 ? bestKey : keyFallback };
+  }
+  function getCmdState(def) {
+    var activeCmd = String(state.cmd || "").trim().toLowerCase(), isPending = !!(def.cmdMatch && activeCmd && activeCmd === def.cmdMatch), info = getCmdStampInfo(def, state);
+    if (isPending) return { status: "pending", ms: info.ms, raw: info.raw, key: info.key };
+    if (info.ms > 0) {
+      var diffMs = Math.max(0, Date.now() - info.ms), diffMins = diffMs / 60000;
+      return { status: diffMins <= CONFIG.freshCmdMins ? "is-fresh" : (diffMins <= CONFIG.okCmdMins ? "is-ok" : "is-old"), ms: info.ms, diffMs: diffMs, raw: info.raw, key: info.key };
+    }
+    return info.raw ? { status: "old", ms: 0, raw: info.raw, key: info.key } : { status: "empty", ms: 0, raw: "", key: "" };
+  }
+  function formatMetaText(def, st) {
+    if (st.status === "pending") return "⏳ Pending — waiting for phone...";
+    if (st.ms > 0) return "✅ " + formatAgo(st.diffMs) + " · " + formatShortTime(st.ms);
+    return st.raw ? ("✅ " + st.raw) : ("⚪ " + (def.emptyLabel || "Not run yet"));
+  }
+
+  function renderCommandTimes() {
+    var activeCmdRaw = String(state.cmd || "").trim(), activeCmdLow = activeCmdRaw.toLowerCase(), isIdleCmd = !activeCmdLow || activeCmdLow === "empty" || activeCmdLow === "standby";
+    var pendingDef = null, newestDef = null, newestSt = null;
+    for (var i = 0; i < COMMANDS.length; i++) {
+      var def = COMMANDS[i], st = getCmdState(def), el = document.getElementById(def.metaId);
+      if (el) { el.textContent = formatMetaText(def, st); el.className = "row-meta" + (st.status !== "empty" ? (" " + st.status) : ""); }
+      if (st.status === "pending" && !pendingDef) pendingDef = def;
+      if (st.ms > 0 && (!newestSt || st.ms > newestSt.ms)) { newestDef = def; newestSt = st; }
+    }
+    var bar = document.getElementById("lastCmdBar"), leftEl = document.getElementById("lastCmdLeft"), rightEl = document.getElementById("lastCmdRight");
+    if (bar && leftEl && rightEl) {
+      if (pendingDef) { bar.className = "last-cmd-bar is-pending ripple-host"; leftEl.textContent = pendingDef.icon + " " + pendingDef.label; rightEl.textContent = "⏳ Pending"; }
+      else if (!isIdleCmd) { bar.className = "last-cmd-bar is-pending ripple-host"; leftEl.textContent = "⚡ cmd: " + activeCmdRaw; rightEl.textContent = "⏳ Pending"; }
+      else if (newestDef && newestSt) { bar.className = "last-cmd-bar ripple-host"; leftEl.textContent = newestDef.icon + " Last: " + newestDef.label; rightEl.textContent = "✅ " + formatAgo(newestSt.diffMs); }
+      else { bar.className = "last-cmd-bar is-empty ripple-host"; leftEl.textContent = "⚡ Command Activity"; rightEl.textContent = "No runs yet"; }
+    }
+    if (sheetStampRefresh) sheetStampRefresh();
+    if (currentSheetId === "activity" && activitySheetRefresh) activitySheetRefresh();
+  }
+
+  function makeSheetStamp(cmdId) {
+    var def = findCmdDef(cmdId), box = makeEl("div", "sheet-stamp", "⚪ No timestamp yet");
+    if (!def) return box;
+    function update() {
+      var st = getCmdState(def);
+      if (st.status === "pending") { box.className = "sheet-stamp is-pending"; box.textContent = "⏳ Pending — waiting for phone to run " + def.label; }
+      else if (st.ms > 0) { box.className = "sheet-stamp" + (st.status === "is-fresh" ? " is-fresh" : (st.status === "is-ok" ? " is-ok" : "")); box.textContent = "✅ Last run: " + formatAgo(st.diffMs) + " · " + formatSeenDate(st.ms); }
+      else if (st.raw) { box.className = "sheet-stamp"; box.textContent = "✅ Last run: " + st.raw; }
+      else { box.className = "sheet-stamp"; box.textContent = "⚪ " + (def.emptyLabel || "Not run yet") + " (" + def.keys[0] + ")"; }
+    }
+    sheetStampRefresh = update; update(); return box;
+  }
+
+  function checkCompletedCommands(newData) {
+    if (hasLoadedOnce) {
+      for (var i = 0; i < COMMANDS.length; i++) {
+        var c = COMMANDS[i], info = getCmdStampInfo(c, newData), prevMs = lastSeenCmdMs[c.id] || 0;
+        if (info.ms > 0 && info.ms > prevMs) showToast("✅ " + c.label + " completed");
+        if (info.ms > prevMs) lastSeenCmdMs[c.id] = info.ms;
+      }
+    } else {
+      for (var j = 0; j < COMMANDS.length; j++) { var c2 = COMMANDS[j], info2 = getCmdStampInfo(c2, newData); lastSeenCmdMs[c2.id] = info2.ms || 0; }
+      hasLoadedOnce = true;
+    }
+  }
+
+  function updateThemeColor() {
+    var metaTheme = document.querySelector('meta[name="theme-color"]'); if (!metaTheme) return;
+    metaTheme.setAttribute("content", appLocked ? "#000000" : (isDeviceLockedState() ? "#0e070b" : "#07090e"));
+  }
+
+  function getLastSeenInfo() {
+    var keys = [CONFIG.lastSeenKey].concat(CONFIG.lastSeenFallbacks || []), seen = {}, rawFound = "", keyFound = "";
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i]; if (!k || seen[k]) continue; seen[k] = true;
+      if (!Object.prototype.hasOwnProperty.call(state, k)) continue;
+      var v = state[k]; if (v === undefined || v === null) continue;
+      var s = String(v).trim(); if (!s) continue;
+      var ms = parseFlexibleDate(v); if (ms > 0) return { ms: ms, raw: s, key: k };
+      if (!rawFound && k.toLowerCase() !== "time") { rawFound = s; keyFound = k; }
+    }
+    return { ms: 0, raw: rawFound, key: keyFound };
+  }
+
+  function renderLastSeen() {
+    var bar = document.getElementById("presenceBar"), dot = document.getElementById("presenceDot"), avatarDot = document.getElementById("avatarDot"), labelEl = document.getElementById("presenceLabel"), agoEl = document.getElementById("presenceAgo"), lastSeenEl = document.getElementById("lastSeenText");
+    var info = getLastSeenInfo();
+    if (!info.ms) {
+      bar.className = "presence-bar"; dot.className = "presence-dot"; avatarDot.className = "avatar-dot";
+      labelEl.textContent = info.raw ? "Date format unrecognized" : "No timestamp"; agoEl.textContent = "";
+      lastSeenEl.textContent = info.raw ? ("Last seen: " + info.raw) : "Last seen: Waiting for Firebase date..."; return;
+    }
+    var rawDiff = Date.now() - info.ms;
+    if (rawDiff < -120000) {
+      bar.className = "presence-bar is-online"; dot.className = "presence-dot is-online"; avatarDot.className = "avatar-dot is-online";
+      labelEl.textContent = "Active (clock ahead)"; agoEl.textContent = ""; lastSeenEl.textContent = "Last seen: " + formatSeenDate(info.ms); return;
+    }
+    var diffMs = Math.max(0, rawDiff), diffMins = diffMs / 60000, cls = diffMins <= CONFIG.onlineMins ? "is-online" : (diffMins <= CONFIG.awayMins ? "is-away" : "is-offline");
+    bar.className = "presence-bar " + cls; dot.className = "presence-dot " + cls; avatarDot.className = "avatar-dot " + cls;
+    labelEl.textContent = cls === "is-online" ? "Active now" : (cls === "is-away" ? "Recently active" : "Offline");
+    agoEl.textContent = formatAgo(diffMs); lastSeenEl.textContent = "Last seen: " + formatSeenDate(info.ms);
+  }
+
+  function formatCountdown(ms) { var totalSec = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(totalSec / 3600), m = Math.floor((totalSec % 3600) / 60), s = totalSec % 60; return h > 0 ? (h + ":" + pad2(m) + ":" + pad2(s)) : (pad2(m) + ":" + pad2(s)); }
+  function formatDurationLabel(mins) { if (!mins || mins <= 0) return "Manual"; var h = Math.floor(mins / 60), m = mins % 60; return (h && m) ? (h + "h " + m + "m") : (h ? (h + "h") : (m + "m")); }
+  function isDeviceLockedState() { var lockVal = String(state.Lock || "").toLowerCase(); return lockVal === "locked" || lockVal === "lock"; }
+
+  function loadStatus(manual) {
+    if (fetching) return; fetching = true;
+    var refreshBtn = document.getElementById("refreshBtn"); if (manual) refreshBtn.classList.add("spinning");
+    fetch(CONFIG.dbUrl, { cache: "no-store" })
+      .then(function (res) { if (!res.ok) throw new Error("HTTP " + res.status); return res.json(); })
+      .then(function (data) {
+        var nextState = data || {}; checkCompletedCommands(nextState); state = nextState; renderStatus();
+        if (currentSheetId === "apps" && appsSheetRefresh) appsSheetRefresh();
+        if (currentSheetId === "gallery" && gallerySheetRefresh && document.visibilityState === "visible") gallerySheetRefresh();
+        document.getElementById("syncMeta").textContent = "Connected to Firebase";
+        document.getElementById("statusTime").textContent = "Synced " + new Date().toTimeString().slice(0, 8);
+        tickLockTimer();
+      })
+      .catch(function (err) { var msg = (err && err.message) ? err.message : "unreachable"; document.getElementById("syncMeta").textContent = "Err: " + msg; if (manual) { SFX.err(); showToast("Fetch error: " + msg); } })
+      .then(function () { fetching = false; refreshBtn.classList.remove("spinning"); });
+  }
+
+  function patchDB(payload, label, opts) {
+    opts = opts || {}; var btn = opts.btn || null, pill = opts.pill || null;
+    if (btn) setRowState(btn, "loading"); if (pill) setPillState(pill, "loading", opts.idleLabel || "Pull", opts.okLabel || "Sent");
+    return fetch(CONFIG.dbUrl, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) })
+      .then(function (res) {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        addLog(label, true); if (btn) setRowState(btn, "ok"); if (pill) setPillState(pill, "ok", opts.idleLabel || "Pull", opts.okLabel || "Sent");
+        if (!opts.quietSound) SFX.ok(); showToast(label, opts.undo || null);
+        for (var k in payload) if (Object.prototype.hasOwnProperty.call(payload, k)) state[k] = payload[k];
+        renderStatus(); tickLockTimer(); setTimeout(function () { if (!appLocked) loadStatus(false); }, 650); return true;
+      })
+      .catch(function (err) {
+        var msg = (err && err.message) ? err.message : "PATCH failed"; addLog(label + " (" + msg + ")", false);
+        if (btn) setRowState(btn, "idle"); if (pill) setPillState(pill, "idle", opts.idleLabel || "Pull", opts.okLabel || "Sent");
+        SFX.err(); showToast("PATCH error: " + msg); return false;
+      });
+  }
+
+  function firstLine(val, fallback) { var s = stripCR(val === undefined || val === null ? "" : val).trim(); return s ? s.split(NL)[0] : fallback; }
+  function parseDurMins(dur) {
+    var s = String(dur || "").toLowerCase(), num = "", total = 0;
+    for (var i = 0; i < s.length; i++) {
+      var ch = s.charAt(i);
+      if (isDigit(ch)) num += ch;
+      else if (ch === "d" && num) { total += parseInt(num, 10) * 1440; num = ""; }
+      else if (ch === "h" && num) { total += parseInt(num, 10) * 60; num = ""; }
+      else if (ch === "m" && num) { total += parseInt(num, 10); num = ""; }
+      else if (ch === "s" && num) { total += parseInt(num, 10) / 60; num = ""; }
+      else if (ch !== " ") num = "";
+    }
+    return total;
+  }
+  function splitByClosingParen(txt) {
+    var parts = [], buf = "";
+    for (var i = 0; i < txt.length; i++) { var ch = txt.charAt(i); buf += ch; if (ch === ")") { var trimmed = buf.trim(); if (trimmed) parts.push(trimmed); buf = ""; } }
+    if (buf.trim()) parts.push(buf.trim()); return parts;
+  }
+  function parseApps(raw) {
+    var txt = stripCR(raw === undefined || raw === null ? "" : raw).trim(); if (!txt) return { items: [], totalMin: 0 };
+    var rawLines = txt.split(NL), lines = [];
+    for (var i = 0; i < rawLines.length; i++) { var t = rawLines[i].trim(); if (t) lines.push(t); }
+    if (lines.length === 1 && txt.indexOf(")") !== -1 && txt.indexOf(")") < txt.length - 1) { var sp = splitByClosingParen(txt); if (sp.length > 1) lines = sp; }
+    var total = 0, items = [];
+    for (var j = 0; j < lines.length; j++) {
+      var line = lines[j], openIdx = line.lastIndexOf("("), closeIdx = line.lastIndexOf(")"), name = line, dur = "";
+      if (openIdx > 0 && closeIdx === line.length - 1 && closeIdx > openIdx) { name = line.slice(0, openIdx).trim(); dur = line.slice(openIdx + 1, closeIdx).trim(); }
+      var mins = parseDurMins(dur); total += mins; items.push({ raw: line, name: name, dur: dur, mins: mins, origIdx: j });
+    }
+    return { items: items, totalMin: total };
+  }
+  function formatMins(mins) { if (!mins || mins <= 0) return "0m"; if (mins < 1) return "<1m"; var rounded = Math.round(mins), d = Math.floor(rounded / 1440), rem = rounded % 1440, h = Math.floor(rem / 60), m = rem % 60; return d > 0 ? (d + "d" + (h ? (" " + h + "h") : "") + (m ? (" " + m + "m") : "")) : (h > 0 ? (h + "h" + (m ? (" " + m + "m") : "")) : (m + "m")); }
+
+  function syncTimerChips() {
+    var chips = document.querySelectorAll("#timerBar .timer-chip"), isPreset = (selectedMins === 0 || selectedMins === 15 || selectedMins === 30 || selectedMins === 60);
+    for (var i = 0; i < chips.length; i++) {
+      var dm = chips[i].getAttribute("data-mins"), active = false;
+      if (dm === "custom") { active = selectedMins > 0 && !isPreset; chips[i].textContent = active ? formatDurationLabel(selectedMins) : "Custom"; }
+      else active = parseInt(dm, 10) === selectedMins;
+      chips[i].classList.toggle("active", active);
+    }
+  }
+
+  function tickLockTimer() {
+    var isLocked = isDeviceLockedState(), rawUntil = state.LockUntil, untilMs = parseLockUntil(rawUntil);
+    var pillTimer = document.getElementById("pillTimer"), timerPillText = document.getElementById("timerPillText"), timerHint = document.getElementById("timerHint"), lockBtnSub = document.getElementById("lockBtnSub");
+    if (isLocked && untilMs > 0) {
+      var rem = untilMs - Date.now();
+      if (rem > 0) { var cd = formatCountdown(rem); pillTimer.style.display = "inline-flex"; timerPillText.textContent = cd + " left"; timerHint.textContent = "Auto-unlocks " + new Date(untilMs).toTimeString().slice(0, 5); lockBtnSub.textContent = cd + " left"; }
+      else {
+        pillTimer.style.display = "inline-flex"; timerPillText.textContent = "00:00"; timerHint.textContent = "Timer expired"; lockBtnSub.textContent = "Unlocking...";
+        var rawStr = String(rawUntil);
+        if (!appLocked && (expiredHandledRaw !== rawStr || Date.now() - expiredHandledAt > 10000)) { expiredHandledRaw = rawStr; expiredHandledAt = Date.now(); SFX.unlock(); patchDB({ Lock: "Unlocked", LockUntil: "" }, "Timer expired — Unlocked", { quietSound: true }); }
+      }
+    } else if (isLocked) { pillTimer.style.display = "none"; timerHint.textContent = "Locked (Manual)"; lockBtnSub.textContent = selectedMins > 0 ? ("Set " + formatDurationLabel(selectedMins)) : "Active (Manual)"; }
+    else { pillTimer.style.display = "none"; timerHint.textContent = selectedMins > 0 ? ("Preset: " + formatDurationLabel(selectedMins) + " (tap Lock)") : "Manual (no auto-unlock)"; lockBtnSub.textContent = selectedMins > 0 ? ("For " + formatDurationLabel(selectedMins)) : "Set Locked"; }
+    syncTimerChips();
+  }
+
+  function renderStatus() {
+    var lockVal = String(state.Lock || "Unknown"), isLocked = isDeviceLockedState();
+    document.body.classList.toggle("is-locked", isLocked);
+    document.getElementById("ambientBg").className = "ambient" + (isLocked ? " is-locked" : "");
+    document.getElementById("statusCard").classList.toggle("is-locked", isLocked);
+    document.getElementById("brandBadge").classList.toggle("is-locked", isLocked);
+    document.getElementById("btnLock").classList.toggle("is-active-lock", isLocked);
+    document.getElementById("btnUnlock").classList.toggle("is-active-unlock", !isLocked);
+    document.getElementById("pillLock").className = "pill " + (isLocked ? "locked" : "unlocked");
+    document.getElementById("lockIcon").textContent = isLocked ? "🔒" : "🔓";
+    document.getElementById("lockText").textContent = lockVal;
+    updateThemeColor();
+    renderLastSeen();
+    syncRepeatUI();
+
+    var batDigits = digitsOnly(state.Battery), batNum = batDigits ? parseInt(batDigits, 10) : NaN, batFill = document.getElementById("batFill");
+    if (!isNaN(batNum)) { var clamped = Math.max(0, Math.min(100, batNum)); batFill.style.width = clamped + "%"; batFill.style.background = clamped <= 20 ? "#f43f5e" : (clamped <= 40 ? "#fbbf24" : "#34d399"); document.getElementById("batText").textContent = clamped + "%"; }
+    else { batFill.style.width = "0%"; document.getElementById("batText").textContent = "--%"; }
+
+    var pillDevice = document.getElementById("pillDevice"), rawDev = String(state.Device || "").trim(), lowDev = rawDev.toLowerCase();
+    if (lowDev === "tak" || lowDev === "off") { pillDevice.className = "pill pill-btn device-off"; pillDevice.textContent = "📱 Off"; }
+    else if (lowDev === "nie" || lowDev === "on") { pillDevice.className = "pill pill-btn device-on"; pillDevice.textContent = "📱 On"; }
+    else { pillDevice.className = "pill pill-btn"; pillDevice.textContent = "📱 " + (rawDev || "--"); }
+
+    document.getElementById("pillApp").textContent = "📲 " + String(state.App || "--");
+
+    var cmdVal = String(state.cmd || "").trim(), isIdle = !cmdVal || cmdVal.toLowerCase() === "empty" || cmdVal.toLowerCase() === "standby";
+    var pillCmd = document.getElementById("pillCmd"), resetBtn = document.getElementById("cmdResetBtn");
+    if (isIdle) { pillCmd.className = "pill"; document.getElementById("cmdText").textContent = "🤖 StandBy"; resetBtn.style.display = "none"; }
+    else { pillCmd.className = "pill cmd-active"; document.getElementById("cmdText").textContent = "⏳ " + cmdVal; resetBtn.style.display = "inline-flex"; }
+
+    var linkVal = String(state.Link || "").trim();
+    document.getElementById("subLocation").textContent = firstLine(state.Location, "No location recorded");
+    var parsed = parseApps(state.apps);
+    document.getElementById("subApps").textContent = parsed.items.length ? (parsed.items[0].name + (parsed.items[0].dur ? " " + parsed.items[0].dur : "") + (parsed.items.length > 1 ? " • " + parsed.items.length + " apps" : "")) : firstLine(state.apps, "No app usage yet");
+    document.getElementById("subClipboard").textContent = firstLine(state.Clipboard, "Clipboard is empty");
+    document.getElementById("subScreen").textContent = firstLine(state.Screen, "No screen text yet");
+    document.getElementById("subPost").textContent = linkVal ? ("Link: " + linkVal) : "Send a URL to Link";
+    document.getElementById("subDebug").textContent = linkVal ? ("Preview: " + linkVal) : "Preview Link & Reklama (Web tab)";
+    syncLinkDependentButtons();
+    renderCommandTimes();
+    tickLockTimer();
+  }
+
+  function applyLockWithMinutes(mins) {
+    var payload = { Lock: "Locked", LockUntil: "" }, repInfo = getRepeatCount();
+    if (repInfo.isDefault) payload[CONFIG.repeatKey] = CONFIG.defaultRepeat;
+    var label = "Device set to Locked";
+    if (mins > 0) { payload.LockUntil = toIsoUtc(Date.now() + mins * 60000); label = "Locked for " + formatDurationLabel(mins); expiredHandledRaw = ""; }
+    SFX.lock();
+    return patchDB(payload, label, { quietSound: true, undo: function () { SFX.unlock(); patchDB({ Lock: "Unlocked", LockUntil: "" }, "Reverted to Unlocked", { quietSound: true }); } });
+  }
+
+  function detectMediaType(url) {
+    var clean = String(url || "").toLowerCase(), q = clean.indexOf("?"); if (q !== -1) clean = clean.slice(0, q);
+    var h = clean.indexOf("#"); if (h !== -1) clean = clean.slice(0, h);
+    if (clean.indexOf("data:image/") === 0) return "image";
+    if (clean.indexOf("data:video/") === 0) return "video";
+    var imgExts = [".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".svg", ".heic", ".avif"];
+    var vidExts = [".mp4", ".mov", ".m4v", ".webm", ".ogv", ".ogg", ".m3u8"];
+    var i;
+    for (i = 0; i < imgExts.length; i++) if (clean.slice(-imgExts[i].length) === imgExts[i]) return "image";
+    for (i = 0; i < vidExts.length; i++) if (clean.slice(-vidExts[i].length) === vidExts[i]) return "video";
+    return "web";
+  }
+  function isSafePreviewUrl(url) { var low = String(url || "").toLowerCase(); return low.indexOf("https://") === 0 || low.indexOf("http://") === 0 || low.indexOf("data:image/") === 0 || low.indexOf("data:video/") === 0; }
+
+  var sheetOverlay = document.getElementById("sheetOverlay"), sheetTitle = document.getElementById("sheetTitle"), sheetBody = document.getElementById("sheetBody");
+  function openSheet(title, id) {
+    currentSheetId = id || "";
+    appsSheetRefresh = null; sheetStampRefresh = null; activitySheetRefresh = null; gallerySheetRefresh = null;
+    sheetTitle.textContent = title; sheetBody.innerHTML = ""; sheetOverlay.classList.add("open");
+  }
+  function closeSheet() {
+    currentSheetId = "";
+    appsSheetRefresh = null; sheetStampRefresh = null; activitySheetRefresh = null; gallerySheetRefresh = null;
+    var vids = sheetBody.querySelectorAll("video"); for (var i = 0; i < vids.length; i++) try { vids[i].pause(); } catch (e) {}
+    sheetOverlay.classList.remove("open"); setTimeout(function () { if (!sheetOverlay.classList.contains("open")) sheetBody.innerHTML = ""; }, 280);
+  }
+  document.getElementById("sheetClose").addEventListener("click", function () { SFX.tap(); closeSheet(); });
+  sheetOverlay.addEventListener("click", function (e) { if (e.target === sheetOverlay) { SFX.tap(); closeSheet(); } });
+  function makeEl(tag, cls, txt) { var el = document.createElement(tag); if (cls) el.className = cls; if (txt !== undefined && txt !== null) el.textContent = txt; return el; }
+
+  function collectFirebaseGalleryItems() {
+    var items = [], seen = {};
+    function pushItem(url, label, ts) {
+      var u = String(url || "").trim();
+      if (!u || seen[u] || !isSafePreviewUrl(u)) return;
+      seen[u] = true;
+      items.push({ url: u, label: label || "Photo", ts: ts || "" });
+    }
+    var gNode = state.Gallery || state.Photos || state.gallery || null;
+    if (Array.isArray(gNode)) {
+      gNode.forEach(function (it) {
+        if (typeof it === "string") pushItem(it, "Gallery", "");
+        else if (it && typeof it === "object") pushItem(it.url || it.secure_url || it.src, it.label || it.type || "Photo", it.ts || it.created_at || "");
+      });
+    } else if (gNode && typeof gNode === "object") {
+      Object.keys(gNode).reverse().forEach(function (k) {
+        var it = gNode[k];
+        if (typeof it === "string") pushItem(it, k, "");
+        else if (it && typeof it === "object") pushItem(it.url || it.secure_url || it.src, it.label || it.type || "Photo", it.ts || it.created_at || "");
+      });
+    }
+    if (state.Link && detectMediaType(state.Link) === "image") {
+      pushItem(state.Link, "Latest Link", state.ScreenshotAt || "");
+    }
+    return items;
+  }
+
+  function openGalleryLightbox(item) {
+    openSheet("🖼️ " + (item.label || "Photo"), "lightbox");
+    var stage = makeEl("div", "viewer-stage");
+    var img = document.createElement("img");
+    img.src = item.url; img.alt = item.label || "Cloudinary image";
+    img.onerror = function () { stage.innerHTML = ""; stage.appendChild(makeEl("div", "viewer-empty", "Could not load image directly. If it is Restricted/Authenticated on Cloudinary, open it from your signed-in console.")); };
+    stage.appendChild(img); sheetBody.appendChild(stage);
+    if (item.ts) sheetBody.appendChild(makeEl("div", "viewer-note", item.ts));
+    sheetBody.appendChild(makeEl("div", "data-box url-pill", item.url));
+    var grid = makeEl("div", "btn-stack");
+    var backBtn = makeEl("button", "action-btn", "‹ Gallery"); backBtn.type = "button"; backBtn.addEventListener("click", function () { SFX.tap(); openGallerySheet(); }); grid.appendChild(backBtn);
+    var copyBtn = makeEl("button", "action-btn", "Copy URL"); copyBtn.type = "button"; copyBtn.addEventListener("click", function () { copyText(item.url, "Image URL copied"); }); grid.appendChild(copyBtn);
+    var openBtn = makeEl("a", "action-btn primary full", "Open Raw URL"); openBtn.href = item.url; openBtn.target = "_blank"; openBtn.rel = "noopener"; grid.appendChild(openBtn);
+    sheetBody.appendChild(grid);
+  }
+
+  function openGallerySheet() {
+    openSheet("🗂️ Cloudinary Gallery", "gallery");
+    var topBar = makeEl("div", "btn-stack top-gap");
+    var refreshGal = makeEl("button", "action-btn primary", "Refresh Gallery"); refreshGal.type = "button";
+    var addManual = makeEl("button", "action-btn", "+ Add URL"); addManual.type = "button";
+    topBar.appendChild(refreshGal); topBar.appendChild(addManual); sheetBody.appendChild(topBar);
+    sheetBody.appendChild(makeEl("div", "field-note", "Auto-refreshes every 10s while open & Live is ON. Pulls from Cloudinary (" + CONFIG.cloudinaryCloud + "/image/list/" + CONFIG.cloudinaryListTag + ".json) + Firebase."));
+    var gridWrap = makeEl("div", ""); sheetBody.appendChild(gridWrap);
+
+    function renderItems(items, statusMsg) {
+      gridWrap.innerHTML = "";
+      if (statusMsg) gridWrap.appendChild(makeEl("div", "list-meta", statusMsg));
+      if (!items.length) {
+        gridWrap.appendChild(makeEl("div", "empty-state", "No images loaded yet. Tap '+ Add URL' to pin a Cloudinary link, or verify uploads have the '" + CONFIG.cloudinaryListTag + "' tag."));
+        return;
+      }
+      var grid = makeEl("div", "gallery-grid");
+      items.forEach(function (it) {
+        var card = makeEl("div", "gal-card");
+        var img = document.createElement("img"); img.className = "gal-thumb"; img.src = it.url; img.loading = "lazy"; img.alt = it.label || "Photo"; card.appendChild(img);
+        var meta = makeEl("div", "gal-meta"); meta.appendChild(makeEl("span", "gal-tag", it.label || "IMG")); if (it.ts) meta.appendChild(makeEl("span", "", String(it.ts).slice(0, 10))); card.appendChild(meta);
+        card.addEventListener("click", function () { SFX.tap(); openGalleryLightbox(it); }); grid.appendChild(card);
+      });
+      gridWrap.appendChild(grid);
+    }
+
+    var galleryFetching = false;
+    function loadGallery() {
+      if (galleryFetching) return;
+      galleryFetching = true;
+      refreshGal.textContent = "Loading..."; refreshGal.disabled = true;
+      var fbItems = collectFirebaseGalleryItems();
+      var listUrl = "https://res.cloudinary.com/" + CONFIG.cloudinaryCloud + "/image/list/" + encodeURIComponent(CONFIG.cloudinaryListTag) + ".json?t=" + Date.now();
+      fetch(listUrl, { cache: "no-store" })
+        .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+        .then(function (data) {
+          var seen = {}, merged = [];
+          if (data && Array.isArray(data.resources)) {
+            data.resources.forEach(function (res) {
+              var pid = res.public_id || "";
+              var fmt = res.format ? ("." + res.format) : "", ver = res.version ? ("v" + res.version + "/") : "";
+              var u = "https://res.cloudinary.com/" + CONFIG.cloudinaryCloud + "/image/upload/" + ver + pid + fmt;
+              if (!seen[u]) { seen[u] = true; merged.push({ url: u, label: res.format ? res.format.toUpperCase() : "CLOUD", ts: res.created_at || "" }); }
+            });
+          }
+          fbItems.forEach(function (it) { if (!seen[it.url]) { seen[it.url] = true; merged.push(it); } });
+          renderItems(merged, merged.length + " item(s) • Cloudinary + Firebase");
+        })
+        .catch(function (err) {
+          var msg = (err && err.message) ? err.message : "list fetch failed";
+          renderItems(fbItems, fbItems.length + " item(s) from Firebase (" + msg + ")");
+        })
+        .then(function () { galleryFetching = false; refreshGal.textContent = "Refresh Gallery"; refreshGal.disabled = false; });
+    }
+
+    refreshGal.addEventListener("click", function () { SFX.tap(); loadGallery(); });
+    addManual.addEventListener("click", function () {
+      SFX.tap(); openSheet("➕ Add Image URL", "add-gal");
+      sheetBody.appendChild(makeEl("div", "field-label", "Cloudinary or HTTPS Image URL"));
+      var inp = makeEl("input", "field-input"); inp.type = "url"; inp.placeholder = "https://res.cloudinary.com/" + CONFIG.cloudinaryCloud + "/image/upload/..."; sheetBody.appendChild(inp);
+      var saveBtn = makeEl("button", "action-btn primary full", "Save to Firebase Gallery"); saveBtn.type = "button";
+      saveBtn.addEventListener("click", function () {
+        var u = inp.value.trim(); if (!u) { SFX.err(); showToast("Paste a URL first"); return; }
+        var key = "img_" + Date.now(), payload = {}; payload["Gallery/" + key] = { url: u, label: "Photo", ts: toIsoUtc(Date.now()) };
+        SFX.tap(); patchDB(payload, "Saved to Gallery", { quietSound: true }).then(function (ok) { if (ok) openGallerySheet(); });
+      });
+      sheetBody.appendChild(saveBtn);
+    });
+
+    gallerySheetRefresh = loadGallery;
+    loadGallery();
+  }
+
+  function openOtaUpdateSheet() {
+    openSheet("🚀 Push Shortcut Update", "ota"); sheetBody.appendChild(makeSheetStamp("Update"));
+    sheetBody.appendChild(makeEl("div", "field-note", "Patches \"Link\" and \"cmd\": \"Update\" together to Firebase. Requires a valid " + CONFIG.shortcutUrlPrefix + "... link."));
+    sheetBody.appendChild(makeEl("div", "field-label", "iCloud Shortcut Link (Link)"));
+    var urlInp = makeEl("input", "field-input"); urlInp.type = "url"; urlInp.placeholder = CONFIG.shortcutUrlPrefix + "...";
+    var curLink = String(state.Link || "").trim(); urlInp.value = isShortcutUrl(curLink) ? curLink : ""; sheetBody.appendChild(urlInp);
+    var grid = makeEl("div", "btn-stack");
+    var pasteBtn = makeEl("button", "action-btn", "Paste URL"); pasteBtn.type = "button"; pasteBtn.addEventListener("click", function () { SFX.tap(); if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(function (t) { urlInp.value = String(t || "").trim(); }, function () { showToast("Tap input box to paste"); }); else showToast("Tap input box to paste"); }); grid.appendChild(pasteBtn);
+    var clearBtn = makeEl("button", "action-btn warn", "Clear Link"); clearBtn.type = "button"; clearBtn.addEventListener("click", function () { urlInp.value = ""; SFX.tap(); patchDB({ Link: "" }, "Link cleared", { quietSound: true }); }); grid.appendChild(clearBtn);
+    var pushBtn = makeEl("button", "action-btn primary full", "Push Update (Link + cmd: Update)"); pushBtn.type = "button";
+    pushBtn.addEventListener("click", function () { var nextUrl = urlInp.value.trim(); if (!nextUrl) { SFX.err(); showToast("Paste the iCloud Shortcut link"); return; } if (nextUrl.indexOf("://") === -1) nextUrl = "https://" + nextUrl; if (!isShortcutUrl(nextUrl)) { SFX.err(); showToast("Must start with " + CONFIG.shortcutUrlPrefix); return; } SFX.tap(); patchDB({ Link: nextUrl, cmd: "Update" }, "Update pushed", { quietSound: true }).then(function (ok) { if (ok) closeSheet(); }); });
+    grid.appendChild(pushBtn); sheetBody.appendChild(grid);
+  }
+
+  function openActivitySheet() {
+    openSheet("⚡ Command Activity", "activity");
+    var statGrid = makeEl("div", "stat-grid");
+    var stDone = makeEl("div", "stat-tile"); stDone.appendChild(makeEl("div", "stat-lbl", "Recorded")); var stDoneVal = makeEl("div", "stat-val ok", "0"); stDone.appendChild(stDoneVal);
+    var stPend = makeEl("div", "stat-tile"); stPend.appendChild(makeEl("div", "stat-lbl", "Pending")); var stPendVal = makeEl("div", "stat-val warn", "0"); stPend.appendChild(stPendVal);
+    var stTop = makeEl("div", "stat-tile"); stTop.appendChild(makeEl("div", "stat-lbl", "Latest")); var stTopVal = makeEl("div", "stat-val accent", "--"); stTop.appendChild(stTopVal);
+    statGrid.appendChild(stDone); statGrid.appendChild(stPend); statGrid.appendChild(stTop); sheetBody.appendChild(statGrid);
+    var listWrap = makeEl("div", ""); sheetBody.appendChild(listWrap);
+    function renderList() {
+      var rows = [], doneCount = 0, pendCount = 0, newest = null;
+      for (var i = 0; i < COMMANDS.length; i++) { var def = COMMANDS[i], st = getCmdState(def); if (st.ms > 0) { doneCount++; if (!newest || st.ms > newest.st.ms) newest = { def: def, st: st }; } if (st.status === "pending") pendCount++; rows.push({ def: def, st: st }); }
+      rows.sort(function (a, b) { if (a.st.status === "pending" && b.st.status !== "pending") return -1; if (b.st.status === "pending" && a.st.status !== "pending") return 1; return b.st.ms !== a.st.ms ? (b.st.ms - a.st.ms) : a.def.label.localeCompare(b.def.label); });
+      stDoneVal.textContent = doneCount + "/" + COMMANDS.length; stPendVal.textContent = String(pendCount); stTopVal.textContent = newest ? newest.def.id : "--"; listWrap.innerHTML = "";
+      rows.forEach(function (r) {
+        var cardCls = "act-card", badgeCls = "act-badge", badgeTxt = "⚪ Never", timeTxt = "Key: " + r.def.keys[0];
+        if (r.st.status === "pending") { cardCls += " is-pending"; badgeCls += " is-pending"; badgeTxt = "⏳ Pending"; timeTxt = r.st.ms > 0 ? ("Prev: " + formatSeenDate(r.st.ms)) : "Waiting for phone..."; }
+        else if (r.st.ms > 0) { if (r.st.status === "is-fresh") { cardCls += " is-fresh"; badgeCls += " is-fresh"; } else if (r.st.status === "is-ok") badgeCls += " is-ok"; badgeTxt = "✅ " + formatAgo(r.st.diffMs); timeTxt = formatSeenDate(r.st.ms); }
+        else if (r.st.raw) { badgeTxt = "✅ Logged"; timeTxt = r.st.raw; }
+        var card = makeEl("div", cardCls); card.appendChild(makeEl("div", "act-icon", r.def.icon));
+        var mid = makeEl("div", "act-mid"); mid.appendChild(makeEl("div", "act-title", r.def.label)); mid.appendChild(makeEl("div", "act-time", timeTxt));
+        card.appendChild(mid); card.appendChild(makeEl("span", badgeCls, badgeTxt)); listWrap.appendChild(card);
+      });
+    }
+    activitySheetRefresh = renderList; renderList();
+  }
+
+  var pinOverlay = document.getElementById("pinOverlay"), appPanel = document.getElementById("appPanel"), lockAppBtn = document.getElementById("lockAppBtn"), calcDisplayEl = document.getElementById("calcDisplay"), calcExprEl = document.getElementById("calcExpr"), calcClearBtn = document.getElementById("calcClearBtn");
+  function syncLockAppBtn() { lockAppBtn.style.display = getActivePin() ? "inline-flex" : "none"; }
+  function opSymbol(op) { return op === "/" ? "÷" : (op === "*" ? "×" : (op === "-" ? "−" : "+")); }
+  function formatResultNumber(num) { if (!isFinite(num) || isNaN(num)) return "Error"; var abs = Math.abs(num); if (abs !== 0 && (abs >= 1e9 || abs < 1e-7)) return num.toExponential(5).replace(/\.?0+e/, "e"); var clean = parseFloat(num.toPrecision(12)); if (clean === 0 && (1 / clean) < 0) clean = 0; return String(clean); }
+  function formatCalcDisplay(str) {
+    if (str === "Error") return "Error"; if (str.indexOf("e") !== -1 || str.indexOf("E") !== -1) return str;
+    var neg = str.charAt(0) === "-", body = neg ? str.slice(1) : str, dotIdx = body.indexOf("."), intPart = dotIdx === -1 ? body : body.slice(0, dotIdx), decPart = dotIdx === -1 ? "" : body.slice(dotIdx), out = "";
+    for (var i = 0; i < intPart.length; i++) { if (i > 0 && (intPart.length - i) % 3 === 0) out += ","; out += intPart.charAt(i); }
+    return (neg ? "−" : "") + out + decPart;
+  }
+  function updateCalcUI() {
+    var formatted = formatCalcDisplay(calcCurrent), len = formatted.length;
+    calcDisplayEl.textContent = formatted; calcDisplayEl.className = "calc-display" + (len > 11 ? " is-xs" : (len > 8 ? " is-sm" : (len > 6 ? " is-med" : "")));
+    calcExprEl.textContent = calcExprText; calcClearBtn.textContent = (!calcError && !calcJustEvaluated && (calcCurrent !== "0" || calcRawEntry !== "")) ? "C" : "AC";
+    var opBtns = document.querySelectorAll("#calcPad .calc-btn[data-op]");
+    for (var i = 0; i < opBtns.length; i++) opBtns[i].classList.toggle("is-active", calcOp !== null && calcWaitingNext && opBtns[i].getAttribute("data-op") === calcOp);
+  }
+  function resetCalcState() { calcCurrent = "0"; calcPrev = null; calcOp = null; calcWaitingNext = false; calcJustEvaluated = false; calcError = false; calcLastOp = null; calcLastOperand = null; calcExprText = ""; calcRawEntry = ""; updateCalcUI(); }
+  function computeCalc(a, b, op) { return op === "+" ? a + b : (op === "-" ? a - b : (op === "*" ? a * b : (op === "/" ? (b === 0 ? null : a / b) : b))); }
+  function calcDigit(d) {
+    if (calcError || calcJustEvaluated) { calcError = false; calcJustEvaluated = false; calcExprText = ""; if (calcOp === null) { calcPrev = null; calcLastOp = null; calcLastOperand = null; } calcCurrent = d; calcRawEntry = d; calcWaitingNext = false; updateCalcUI(); return; }
+    if (calcWaitingNext) { calcCurrent = d; calcRawEntry = d; calcWaitingNext = false; updateCalcUI(); return; }
+    if ((calcCurrent !== "0" && calcCurrent !== "-0" && digitsOnly(calcCurrent).length >= 10) || calcRawEntry.length >= 12) return;
+    calcRawEntry += d; calcCurrent = calcCurrent === "0" ? d : (calcCurrent === "-0" ? ("-" + d) : (calcCurrent + d)); updateCalcUI();
+  }
+  function calcDecimal() {
+    if (calcError || calcJustEvaluated) { calcError = false; calcJustEvaluated = false; calcExprText = ""; if (calcOp === null) { calcPrev = null; calcLastOp = null; calcLastOperand = null; } calcCurrent = "0."; calcRawEntry = "0."; calcWaitingNext = false; updateCalcUI(); return; }
+    if (calcWaitingNext) { calcCurrent = "0."; calcRawEntry = "0."; calcWaitingNext = false; updateCalcUI(); return; }
+    if (calcCurrent.indexOf(".") === -1) { calcCurrent += "."; calcRawEntry = calcRawEntry ? (calcRawEntry + ".") : "0."; updateCalcUI(); }
+  }
+  function calcClear() { if (calcClearBtn.textContent === "C" && !calcError && !calcJustEvaluated) { calcCurrent = "0"; calcRawEntry = ""; calcWaitingNext = false; updateCalcUI(); } else resetCalcState(); }
+  function calcNegate() { if (calcError) return; if (calcWaitingNext) { calcCurrent = "-0"; calcRawEntry = ""; calcWaitingNext = false; updateCalcUI(); return; } calcCurrent = calcCurrent === "0" ? "-0" : (calcCurrent === "-0" ? "0" : (calcCurrent.charAt(0) === "-" ? calcCurrent.slice(1) : ("-" + calcCurrent))); calcRawEntry = ""; calcJustEvaluated = false; updateCalcUI(); }
+  function calcPercent() { if (calcError) return; var cur = parseFloat(calcCurrent); if (isNaN(cur)) cur = 0; var val = (calcOp !== null && (calcOp === "+" || calcOp === "-") && calcPrev !== null && !calcWaitingNext) ? (calcPrev * cur) / 100 : cur / 100; calcCurrent = formatResultNumber(val); calcRawEntry = ""; calcWaitingNext = false; calcJustEvaluated = false; updateCalcUI(); }
+  function calcBackspace() { if (calcError) { resetCalcState(); return; } if (calcWaitingNext || calcJustEvaluated) return; if (calcCurrent.length <= 1 || (calcCurrent.length === 2 && calcCurrent.charAt(0) === "-")) { calcCurrent = "0"; calcRawEntry = ""; } else { calcCurrent = calcCurrent.slice(0, -1); if (calcRawEntry.length > 0) calcRawEntry = calcRawEntry.slice(0, -1); } updateCalcUI(); }
+  function calcOperator(op) {
+    if (calcError) return; var cur = parseFloat(calcCurrent); if (isNaN(cur)) cur = 0;
+    if (calcOp !== null && !calcWaitingNext) {
+      var res = computeCalc(calcPrev, cur, calcOp); if (res === null || !isFinite(res)) { calcError = true; calcCurrent = "Error"; calcPrev = null; calcOp = null; calcWaitingNext = false; calcJustEvaluated = false; calcRawEntry = ""; calcExprText = ""; updateCalcUI(); return; }
+      var resStr = formatResultNumber(res); if (resStr === "Error") { calcError = true; calcCurrent = "Error"; calcPrev = null; calcOp = null; calcRawEntry = ""; calcExprText = ""; updateCalcUI(); return; }
+      calcPrev = parseFloat(resStr); calcCurrent = resStr;
+    } else calcPrev = cur;
+    calcOp = op; calcWaitingNext = true; calcJustEvaluated = false; calcRawEntry = ""; calcExprText = formatCalcDisplay(formatResultNumber(calcPrev)) + " " + opSymbol(op); updateCalcUI();
+  }
+  function calcEquals() {
+    if (calcError) { resetCalcState(); return; }
+    var target = getActivePin();
+    if (target && calcOp === null && !calcJustEvaluated && ((calcRawEntry === target) || (calcCurrent === target && calcCurrent.indexOf(".") === -1 && calcCurrent.indexOf("-") === -1))) { unlockAppUI(); return; }
+    var cur = parseFloat(calcCurrent); if (isNaN(cur)) cur = 0;
+    if (calcOp !== null) {
+      var left = calcPrev !== null ? calcPrev : cur, right = calcWaitingNext ? left : cur, exprLeft = formatCalcDisplay(formatResultNumber(left)), exprRight = formatCalcDisplay(formatResultNumber(right)), usedOp = calcOp, res = computeCalc(left, right, usedOp);
+      if (res === null || !isFinite(res)) { calcError = true; calcCurrent = "Error"; } else { var resStr = formatResultNumber(res); calcCurrent = resStr; calcError = (resStr === "Error"); calcLastOp = usedOp; calcLastOperand = right; }
+      calcExprText = exprLeft + " " + opSymbol(usedOp) + " " + exprRight + " ="; calcOp = null; calcPrev = null; calcWaitingNext = false; calcJustEvaluated = true; calcRawEntry = ""; updateCalcUI();
+    } else if (calcJustEvaluated && calcLastOp !== null && calcLastOperand !== null) {
+      var rExprLeft = formatCalcDisplay(formatResultNumber(cur)), rExprRight = formatCalcDisplay(formatResultNumber(calcLastOperand)), rRes = computeCalc(cur, calcLastOperand, calcLastOp);
+      if (rRes === null || !isFinite(rRes)) { calcError = true; calcCurrent = "Error"; } else { var rStr = formatResultNumber(rRes); calcCurrent = rStr; calcError = (rStr === "Error"); }
+      calcExprText = rExprLeft + " " + opSymbol(calcLastOp) + " " + rExprRight + " ="; calcRawEntry = ""; updateCalcUI();
+    }
+  }
+  function lockAppUI() {
+    var pin = getActivePin(); syncLockAppBtn();
+    if (!pin) { appLocked = false; pinOverlay.classList.remove("open"); appPanel.classList.remove("is-locked-ui"); updateThemeColor(); return; }
+    closeSheet(); appLocked = true; resetCalcState(); pinOverlay.classList.add("open"); appPanel.classList.add("is-locked-ui"); updateThemeColor();
+  }
+  function unlockAppUI() { appLocked = false; syncHeaderToggles(); pinOverlay.classList.remove("open"); appPanel.classList.remove("is-locked-ui"); resetCalcState(); updateThemeColor(); loadStatus(true); }
+
+  document.getElementById("calcPad").addEventListener("click", function (e) {
+    var btn = e.target.closest ? e.target.closest(".calc-btn") : null; if (!btn || !appLocked) return;
+    var digit = btn.getAttribute("data-digit"), op = btn.getAttribute("data-op"), action = btn.getAttribute("data-action");
+    if (digit !== null) calcDigit(digit); else if (op !== null) calcOperator(op); else if (action === "clear") calcClear(); else if (action === "negate") calcNegate(); else if (action === "percent") calcPercent(); else if (action === "decimal") calcDecimal(); else if (action === "equals") calcEquals();
+  });
+  document.addEventListener("keydown", function (e) {
+    if (!appLocked) return;
+    if (e.key >= "0" && e.key <= "9") calcDigit(e.key); else if (e.key === ".") calcDecimal(); else if (e.key === "+" || e.key === "-" || e.key === "*" || e.key === "/") { e.preventDefault(); calcOperator(e.key); } else if (e.key === "%") calcPercent(); else if (e.key === "Enter" || e.key === "=") { e.preventDefault(); calcEquals(); } else if (e.key === "Backspace") calcBackspace(); else if (e.key === "Escape" || e.key === "c" || e.key === "C") calcClear();
+  });
+  lockAppBtn.addEventListener("click", function () { lockAppUI(); });
+
+  function renderDebugPreview(stage, noteEl, rawUrl, mode) {
+    stage.innerHTML = "";
+    if (mode === "web") {
+      var rekFrame = document.createElement("iframe");
+      rekFrame.src = CONFIG.reklamaUrl + "?t=" + Date.now();
+      rekFrame.setAttribute("referrerpolicy", "no-referrer");
+      rekFrame.setAttribute("allow", "autoplay; fullscreen; picture-in-picture");
+      stage.appendChild(rekFrame);
+      noteEl.textContent = "Live Reklama: " + CONFIG.reklamaUrl;
+      return;
+    }
+    if (!rawUrl) { stage.appendChild(makeEl("div", "viewer-empty", "No Link in Firebase yet. Tap Post Link to save a URL first.")); noteEl.textContent = ""; return; }
+    if (!isSafePreviewUrl(rawUrl)) { stage.appendChild(makeEl("div", "viewer-empty", "Preview only supports http://, https://, or data: media URLs.")); noteEl.textContent = "You can still copy the value below."; return; }
+    var resolved = mode === "auto" ? detectMediaType(rawUrl) : mode;
+    if (resolved === "image") { var img = document.createElement("img"); img.alt = "Link preview"; img.src = rawUrl; img.onerror = function () { stage.innerHTML = ""; stage.appendChild(makeEl("div", "viewer-empty", "Could not load as an image. Try Video, Web, or Open Full.")); }; stage.appendChild(img); noteEl.textContent = "Viewing as Image"; }
+    else if (resolved === "video") { var vid = document.createElement("video"); vid.controls = true; vid.setAttribute("playsinline", ""); vid.preload = "metadata"; vid.src = rawUrl; vid.onerror = function () { stage.innerHTML = ""; stage.appendChild(makeEl("div", "viewer-empty", "Could not play as video. Try Image, Web, or Open Full.")); }; stage.appendChild(vid); noteEl.textContent = "Viewing as Video"; }
+    else { var frame = document.createElement("iframe"); frame.src = rawUrl; frame.setAttribute("referrerpolicy", "no-referrer"); frame.setAttribute("allow", "autoplay; fullscreen; picture-in-picture"); stage.appendChild(frame); noteEl.textContent = "If blank (some sites block embeds), try Image, Video, or Open Full."; }
+  }
+
+  function openCustomTimerSheet() {
+    openSheet("⏳ Custom Lock Timer", "timer"); sheetBody.appendChild(makeEl("div", "field-label", "Duration (minutes)"));
+    var inp = makeEl("input", "field-input"); inp.type = "number"; inp.min = "1"; inp.max = "1440"; inp.value = String(selectedMins > 0 ? selectedMins : 45); sheetBody.appendChild(inp);
+    var quick = makeEl("div", "seg-row");
+    [{ label: "5m", mins: 5 }, { label: "20m", mins: 20 }, { label: "45m", mins: 45 }, { label: "2h", mins: 120 }, { label: "8h", mins: 480 }].forEach(function (q) { var qb = makeEl("button", "seg-btn", q.label); qb.type = "button"; qb.addEventListener("click", function () { SFX.tap(); inp.value = String(q.mins); }); quick.appendChild(qb); });
+    sheetBody.appendChild(quick);
+    var grid = makeEl("div", "btn-stack");
+    var saveOnly = makeEl("button", "action-btn", "Save Preset"); saveOnly.type = "button"; saveOnly.addEventListener("click", function () { var m = parseInt(digitsOnly(inp.value), 10); if (!m || m < 1 || m > 1440) { SFX.err(); showToast("Enter 1 to 1440 min"); return; } selectedMins = m; safeSet("r2_lock_mins", m); tickLockTimer(); SFX.ok(); showToast("Preset saved: " + formatDurationLabel(m)); closeSheet(); }); grid.appendChild(saveOnly);
+    var applyNow = makeEl("button", "action-btn danger", isDeviceLockedState() ? "Update Timer" : "Lock Now"); applyNow.type = "button"; applyNow.addEventListener("click", function () { var m = parseInt(digitsOnly(inp.value), 10); if (!m || m < 1 || m > 1440) { SFX.err(); showToast("Enter 1 to 1440 min"); return; } selectedMins = m; safeSet("r2_lock_mins", m); applyLockWithMinutes(m).then(function (ok) { if (ok) closeSheet(); }); }); grid.appendChild(applyNow);
+    sheetBody.appendChild(grid);
+  }
+
+  function openChangePinSheet() {
+    openSheet("🔐 Change Passcode", "pin");
+    var cur = getActivePin();
+    sheetBody.appendChild(makeEl("div", "field-note", "Type this code in the calculator and press = to unlock."));
+    var curInp = null;
+    if (cur) { sheetBody.appendChild(makeEl("div", "field-label", "Current Code")); curInp = makeEl("input", "field-input"); curInp.type = "password"; curInp.setAttribute("inputmode", "numeric"); sheetBody.appendChild(curInp); }
+    sheetBody.appendChild(makeEl("div", "field-label", "New Code (2–8 digits)"));
+    var newInp = makeEl("input", "field-input"); newInp.type = "password"; newInp.setAttribute("inputmode", "numeric"); sheetBody.appendChild(newInp);
+    var grid = makeEl("div", "btn-stack");
+    var disBtn = makeEl("button", "action-btn danger", "Disable Code"); disBtn.type = "button"; disBtn.addEventListener("click", function () { if (curInp && digitsOnly(curInp.value) !== cur) { SFX.err(); showToast("Current code is wrong"); return; } safeSet("r2_calc_code", ""); syncLockAppBtn(); SFX.ok(); showToast("Calculator lock disabled"); closeSheet(); }); grid.appendChild(disBtn);
+    var saveBtn = makeEl("button", "action-btn primary", "Save Code"); saveBtn.type = "button"; saveBtn.addEventListener("click", function () { if (curInp && digitsOnly(curInp.value) !== cur) { SFX.err(); showToast("Current code is wrong"); return; } var nextPin = digitsOnly(newInp.value); if (nextPin.length < 2 || nextPin.length > 8) { SFX.err(); showToast("Use 2 to 8 digits"); return; } safeSet("r2_calc_code", nextPin); syncLockAppBtn(); SFX.ok(); showToast("Code updated"); closeSheet(); }); grid.appendChild(saveBtn);
+    sheetBody.appendChild(grid);
+  }
+
+  function openTimeSpentSheet() {
+    openSheet("⏱️ Time Spent", "apps"); sheetBody.appendChild(makeSheetStamp("Time"));
+    var topActions = makeEl("div", "btn-stack top-gap");
+    var pullTimeBtn = makeEl("button", "action-btn primary", "Send cmd: Time"); pullTimeBtn.type = "button";
+    pullTimeBtn.addEventListener("click", function () { SFX.tap(); pullTimeBtn.textContent = "Sending..."; pullTimeBtn.disabled = true; patchDB({ cmd: CONFIG.timeCmd }, "Sent cmd: " + CONFIG.timeCmd, { quietSound: true }).then(function (ok) { pullTimeBtn.disabled = false; pullTimeBtn.textContent = ok ? "✓ Sent" : "Send cmd: Time"; if (ok) { pullTimeBtn.classList.add("is-sent"); setTimeout(function () { pullTimeBtn.classList.remove("is-sent"); pullTimeBtn.textContent = "Send cmd: Time"; }, 1500); } }); });
+    topActions.appendChild(pullTimeBtn);
+    var copyAllTop = makeEl("button", "action-btn", "Copy List"); copyAllTop.type = "button"; copyAllTop.addEventListener("click", function () { copyText(String(state.apps || ""), "Copied apps list"); }); topActions.appendChild(copyAllTop);
+    sheetBody.appendChild(topActions);
+    var statGrid = makeEl("div", "stat-grid");
+    var stTotal = makeEl("div", "stat-tile"); stTotal.appendChild(makeEl("div", "stat-lbl", "Total")); var stTotalVal = makeEl("div", "stat-val accent", "--"); stTotal.appendChild(stTotalVal);
+    var stCount = makeEl("div", "stat-tile"); stCount.appendChild(makeEl("div", "stat-lbl", "Apps")); var stCountVal = makeEl("div", "stat-val", "0"); stCount.appendChild(stCountVal);
+    var stTop = makeEl("div", "stat-tile"); stTop.appendChild(makeEl("div", "stat-lbl", "Top App")); var stTopVal = makeEl("div", "stat-val", "--"); stTop.appendChild(stTopVal);
+    statGrid.appendChild(stTotal); statGrid.appendChild(stCount); statGrid.appendChild(stTop); sheetBody.appendChild(statGrid);
+    var searchWrap = makeEl("div", "search-wrap"), searchInp = makeEl("input", "search-input"); searchInp.type = "search"; searchInp.placeholder = "Search apps..."; searchInp.value = timeQuery;
+    var searchClr = makeEl("button", "search-clear" + (timeQuery ? " show" : ""), "×"); searchClr.type = "button"; searchWrap.appendChild(searchInp); searchWrap.appendChild(searchClr); sheetBody.appendChild(searchWrap);
+    var sortRow = makeEl("div", "seg-row");
+    [{ id: "most", label: "Most Used" }, { id: "az", label: "A–Z" }, { id: "order", label: "Order" }].forEach(function (s) {
+      var sb = makeEl("button", "seg-btn" + (s.id === timeSortMode ? " active" : ""), s.label); sb.type = "button"; sb.setAttribute("data-sort", s.id);
+      sb.addEventListener("click", function () { SFX.tap(); timeSortMode = s.id; Array.prototype.forEach.call(sortRow.querySelectorAll("[data-sort]"), function (el) { el.classList.toggle("active", el.getAttribute("data-sort") === timeSortMode); }); renderList(); });
+      sortRow.appendChild(sb);
+    });
+    var limitBtn = makeEl("button", "seg-btn" + (!timeShowAll ? " active" : ""), timeShowAll ? "All" : "Top 10"); limitBtn.type = "button";
+    limitBtn.addEventListener("click", function () { SFX.tap(); timeShowAll = !timeShowAll; renderList(); }); sortRow.appendChild(limitBtn); sheetBody.appendChild(sortRow);
+    var metaEl = makeEl("div", "list-meta", ""), listBox = makeEl("div", ""), toggleMoreBtn = makeEl("button", "action-btn", "Show All"); toggleMoreBtn.type = "button"; toggleMoreBtn.style.marginTop = "4px"; toggleMoreBtn.style.display = "none";
+    toggleMoreBtn.addEventListener("click", function () { SFX.tap(); timeShowAll = !timeShowAll; renderList(); }); sheetBody.appendChild(metaEl); sheetBody.appendChild(listBox); sheetBody.appendChild(toggleMoreBtn);
+    function renderList() {
+      var parsed = parseApps(state.apps), allItems = parsed.items, totalMin = parsed.totalMin;
+      stTotalVal.textContent = totalMin > 0 ? formatMins(totalMin) : (allItems.length ? "Listed" : "--"); stCountVal.textContent = String(allItems.length);
+      var maxItem = null, maxMins = 0; for (var k = 0; k < allItems.length; k++) if (allItems[k].mins > maxMins) { maxMins = allItems[k].mins; maxItem = allItems[k]; }
+      stTopVal.textContent = maxItem ? maxItem.name : (allItems.length ? allItems[0].name : "--"); if (maxMins <= 0) maxMins = 1;
+      var q = timeQuery.trim().toLowerCase(), filtered = allItems.filter(function (it) { return !q || it.name.toLowerCase().indexOf(q) !== -1 || it.raw.toLowerCase().indexOf(q) !== -1; });
+      var sorted = filtered.slice();
+      if (timeSortMode === "most") sorted.sort(function (a, b) { return b.mins !== a.mins ? (b.mins - a.mins) : a.name.toLowerCase().localeCompare(b.name.toLowerCase()); });
+      else if (timeSortMode === "az") sorted.sort(function (a, b) { return a.name.toLowerCase().localeCompare(b.name.toLowerCase()); });
+      var visible = sorted.slice(0, (!q && !timeShowAll && sorted.length > 10) ? 10 : sorted.length);
+      limitBtn.classList.toggle("active", !timeShowAll); limitBtn.textContent = timeShowAll ? "All" : "Top 10"; listBox.innerHTML = "";
+      if (!allItems.length) { metaEl.textContent = ""; toggleMoreBtn.style.display = "none"; listBox.appendChild(makeEl("div", "empty-state", "No app usage in Firebase yet.")); return; }
+      if (!visible.length) { metaEl.textContent = "0 matches"; toggleMoreBtn.style.display = "none"; listBox.appendChild(makeEl("div", "empty-state", "No apps match \"" + timeQuery.trim() + "\".")); return; }
+      metaEl.textContent = "Showing " + visible.length + " of " + sorted.length;
+      visible.forEach(function (it, idx) {
+        var card = makeEl("div", "app-item"), top = makeEl("div", "app-item-top"), left = makeEl("div", "app-left");
+        if (timeSortMode === "most" && !q) { var rk = idx + 1; left.appendChild(makeEl("span", "rank-badge" + (rk === 1 ? " r1" : (rk === 2 ? " r2" : (rk === 3 ? " r3" : ""))), "#" + rk)); }
+        left.appendChild(makeEl("span", "app-name", it.name)); top.appendChild(left);
+        var right = makeEl("div", "app-right"); if (it.dur) right.appendChild(makeEl("span", "app-dur", it.dur));
+        if (it.mins > 0 && totalMin > 0) { var pct = Math.round((it.mins / totalMin) * 100); right.appendChild(makeEl("span", "app-pct", (pct < 1 ? "<1" : pct) + "%")); }
+        top.appendChild(right); card.appendChild(top);
+        if (it.mins > 0) { var track = makeEl("div", "bar-track"), fill = makeEl("div", "bar-fill"); fill.style.width = Math.max(5, Math.round((it.mins / maxMins) * 100)) + "%"; track.appendChild(fill); card.appendChild(track); }
+        var btns = makeEl("div", "app-item-btns");
+        var cBtn = makeEl("button", "mini-btn", "Copy"); cBtn.type = "button"; cBtn.addEventListener("click", function () { copyText(it.raw, "Copied " + it.name); }); btns.appendChild(cBtn);
+        var oBtn = makeEl("button", "mini-btn", "Send to cmd"); oBtn.type = "button"; oBtn.addEventListener("click", function () { SFX.tap(); patchDB({ cmd: it.name }, "Sent cmd: " + it.name).then(function (ok) { if (ok) closeSheet(); }); }); btns.appendChild(oBtn);
+        card.appendChild(btns); listBox.appendChild(card);
+      });
+      if (!q && sorted.length > 10) { toggleMoreBtn.style.display = "inline-flex"; toggleMoreBtn.textContent = timeShowAll ? "Show Top 10" : ("Show All " + sorted.length + " Apps"); } else toggleMoreBtn.style.display = "none";
+    }
+    searchInp.addEventListener("input", function () { timeQuery = searchInp.value; searchClr.classList.toggle("show", !!timeQuery); renderList(); });
+    searchClr.addEventListener("click", function () { SFX.tap(); timeQuery = ""; searchInp.value = ""; searchClr.classList.remove("show"); renderList(); });
+    appsSheetRefresh = renderList; renderList();
+  }
+
+  var soundBtn = document.getElementById("soundBtn");
+  function syncHeaderToggles() {
+    soundBtn.textContent = soundOn ? "🔊" : "🔇";
+    soundBtn.title = soundOn ? "Sound (On)" : "Sound (Muted)";
+    soundBtn.classList.toggle("is-off", !soundOn);
+    document.getElementById("liveBtn").classList.toggle("is-off", !liveOn);
+  }
+  syncHeaderToggles();
+  soundBtn.addEventListener("click", function () {
+    soundOn = !soundOn; safeSet("r2_sound", soundOn ? "on" : "off"); syncHeaderToggles();
+    if (soundOn) { getAudioCtx(); SFX.ok(); showToast("Sound ON"); } else showToast("Sound muted");
+  });
+  document.getElementById("liveBtn").addEventListener("click", function () { SFX.tap(); liveOn = !liveOn; safeSet("r2_live", liveOn ? "on" : "off"); syncHeaderToggles(); showToast(liveOn ? "Auto-refresh ON (10s)" : "Auto-refresh paused"); if (liveOn) loadStatus(false); });
+  document.getElementById("refreshBtn").addEventListener("click", function () { SFX.tap(); loadStatus(true); });
+  document.getElementById("lastCmdBar").addEventListener("click", function () { SFX.tap(); openActivitySheet(); });
+  document.getElementById("cmdResetBtn").addEventListener("click", function (e) { e.stopPropagation(); SFX.tap(); patchDB({ cmd: "Empty" }, "cmd reset to Empty", { quietSound: true }); });
+
+  document.getElementById("pillDevice").addEventListener("click", function () { SFX.tap(); patchDB({ cmd: "Off" }, "Sent cmd: Off", { quietSound: true }); });
+  document.getElementById("pillSilent").addEventListener("click", function () { SFX.tap(); patchDB({ cmd: "Silent" }, "Sent cmd: Silent", { quietSound: true }); });
+
+  document.getElementById("btnLock").addEventListener("click", function () { applyLockWithMinutes(selectedMins); });
+  document.getElementById("btnUnlock").addEventListener("click", function () { SFX.unlock(); expiredHandledRaw = ""; patchDB({ Lock: "Unlocked", LockUntil: "" }, "Device set to Unlocked", { quietSound: true }); });
+
+  document.getElementById("timerBar").addEventListener("click", function (e) {
+    var chip = e.target.closest ? e.target.closest(".timer-chip") : null; if (!chip) return;
+    var dm = chip.getAttribute("data-mins"); SFX.tap(); if (dm === "custom") { openCustomTimerSheet(); return; }
+    var mins = parseInt(dm, 10); selectedMins = mins; safeSet("r2_lock_mins", mins);
+    if (isDeviceLockedState()) {
+      if (mins === 0) patchDB({ LockUntil: "" }, "Timer cleared (Manual)");
+      else { expiredHandledRaw = ""; patchDB({ LockUntil: toIsoUtc(Date.now() + mins * 60000) }, "Lock timer set: " + formatDurationLabel(mins)); }
+    } else { tickLockTimer(); showToast(mins === 0 ? "Lock mode: Manual" : ("Timer preset: " + formatDurationLabel(mins))); }
+  });
+
+  repeatInput.addEventListener("input", function () { var info = getRepeatCount(), raw = repeatInput.value.trim(); repeatDirty = (raw !== "" && raw !== String(info.val)) || (raw === "" && !info.isDefault); updateRepeatDirtyUI(); });
+  repeatInput.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); saveRepeatFromBox(); } });
+  repeatSaveBtn.addEventListener("click", function () { saveRepeatFromBox(); });
+  repeatResetBtn.addEventListener("click", function () { SFX.tap(); repeatInput.value = String(CONFIG.defaultRepeat); repeatInput.blur(); var p = {}; p[CONFIG.repeatKey] = CONFIG.defaultRepeat; repeatDirty = false; updateRepeatDirtyUI(); patchDB(p, "Repeat reset to " + CONFIG.defaultRepeat + "×", { quietSound: true }); });
+
+  document.getElementById("btnGallery").addEventListener("click", function () { SFX.tap(); openGallerySheet(); });
+  document.getElementById("btnScreenshot").addEventListener("click", function () { SFX.shutter(); patchDB({ cmd: "Screenshot" }, "Screenshot requested", { btn: this, quietSound: true }); });
+  document.getElementById("btnPhotoFront").addEventListener("click", function () { SFX.shutter(); patchDB({ cmd: "PhotoFront" }, "Front photo requested", { btn: this, quietSound: true }); });
+  document.getElementById("btnPhotoBack").addEventListener("click", function () { SFX.shutter(); patchDB({ cmd: "PhotoBack" }, "Back photo requested", { btn: this, quietSound: true }); });
+  document.getElementById("btnLinkCmd").addEventListener("click", function () { if (!hasLinkValue()) return; SFX.tap(); patchDB({ cmd: "Link" }, "Sent cmd: Link", { btn: this, quietSound: true }); });
+  document.getElementById("btnView").addEventListener("click", function () { if (!hasLinkValue()) return; SFX.tap(); patchDB({ cmd: "View" }, "Sent cmd: View", { btn: this, quietSound: true }); });
+  document.getElementById("btnUpdatePush").addEventListener("click", function (e) { e.stopPropagation(); SFX.tap(); openOtaUpdateSheet(); });
+  document.getElementById("btnUpdateCmd").addEventListener("click", function (e) { if (e.target && e.target.closest && e.target.closest("#btnUpdatePush")) return; if (!isShortcutUrl(state.Link)) return; SFX.tap(); patchDB({ cmd: "Update" }, "Update requested", { btn: this, quietSound: true }); });
+  document.getElementById("btnTimePull").addEventListener("click", function (e) { e.stopPropagation(); SFX.tap(); patchDB({ cmd: CONFIG.timeCmd }, "Sent cmd: " + CONFIG.timeCmd, { pill: this, idleLabel: "Pull", okLabel: "Sent", quietSound: true }); });
+  document.getElementById("btnApps").addEventListener("click", function (e) { if (e.target && e.target.closest && e.target.closest("#btnTimePull")) return; SFX.tap(); openTimeSpentSheet(); });
+
+  document.getElementById("btnLocation").addEventListener("click", function () {
+    SFX.tap(); openSheet("📍 Location", "location"); sheetBody.appendChild(makeSheetStamp("Location"));
+    var loc = String(state.Location || "No location stored yet."); sheetBody.appendChild(makeEl("div", "data-box", loc));
+    var grid = makeEl("div", "btn-stack");
+    var copyBtn = makeEl("button", "action-btn", "Copy"); copyBtn.type = "button"; copyBtn.addEventListener("click", function () { copyText(loc, "Location copied"); }); grid.appendChild(copyBtn);
+    var wasIdx = loc.toLowerCase().indexOf("was at "), mapsBtn = makeEl("a", "action-btn", "Open Maps"); mapsBtn.href = "https://maps.apple.com/?q=" + encodeURIComponent((wasIdx !== -1 ? loc.slice(wasIdx + 7) : loc).trim()); mapsBtn.target = "_blank"; mapsBtn.rel = "noopener"; grid.appendChild(mapsBtn);
+    var reqBtn = makeEl("button", "action-btn primary full", "Request Fresh Location"); reqBtn.type = "button"; reqBtn.addEventListener("click", function () { SFX.tap(); patchDB({ cmd: "Location" }, "Location requested").then(function (ok) { if (ok) closeSheet(); }); }); grid.appendChild(reqBtn);
+    sheetBody.appendChild(grid);
+  });
+
+  document.getElementById("btnClipboard").addEventListener("click", function () {
+    SFX.tap(); openSheet("📎 Clipboard", "clipboard"); sheetBody.appendChild(makeSheetStamp("Clipboard"));
+    var clip = String(state.Clipboard || "Clipboard is empty."); sheetBody.appendChild(makeEl("div", "data-box", clip));
+    var grid = makeEl("div", "btn-stack");
+    var copyBtn = makeEl("button", "action-btn", "Copy Text"); copyBtn.type = "button"; copyBtn.addEventListener("click", function () { copyText(clip, "Clipboard copied"); }); grid.appendChild(copyBtn);
+    var pullBtn = makeEl("button", "action-btn primary", "Pull Fresh"); pullBtn.type = "button"; pullBtn.addEventListener("click", function () { SFX.tap(); patchDB({ cmd: "Clipboard" }, "Clipboard requested").then(function (ok) { if (ok) closeSheet(); }); }); grid.appendChild(pullBtn);
+    sheetBody.appendChild(grid);
+  });
+
+  document.getElementById("btnScreen").addEventListener("click", function () {
+    SFX.tap(); openSheet("📺 Screen", "screen"); sheetBody.appendChild(makeSheetStamp("Screen"));
+    var scr = String(state.Screen || "No screen data recorded."); sheetBody.appendChild(makeEl("div", "data-box", scr));
+    var grid = makeEl("div", "btn-stack");
+    var copyBtn = makeEl("button", "action-btn", "Copy Text"); copyBtn.type = "button"; copyBtn.addEventListener("click", function () { copyText(scr, "Screen text copied"); }); grid.appendChild(copyBtn);
+    var pullBtn = makeEl("button", "action-btn primary", "Refresh Screen"); pullBtn.type = "button"; pullBtn.addEventListener("click", function () { SFX.tap(); patchDB({ cmd: CONFIG.screenCmd }, "Screen requested").then(function (ok) { if (ok) closeSheet(); }); }); grid.appendChild(pullBtn);
+    sheetBody.appendChild(grid);
+  });
+
+  document.getElementById("btnPost").addEventListener("click", function () {
+    SFX.tap(); openSheet("🔗 Post Link", "post"); sheetBody.appendChild(makeEl("div", "field-label", "Firebase Link Key"));
+    var inp = makeEl("input", "field-input"); inp.type = "url"; inp.placeholder = "https://example.com/photo.jpg"; inp.value = String(state.Link || ""); sheetBody.appendChild(inp);
+    var grid = makeEl("div", "btn-stack");
+    var pasteBtn = makeEl("button", "action-btn", "Paste"); pasteBtn.type = "button"; pasteBtn.addEventListener("click", function () { SFX.tap(); if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(function (t) { inp.value = String(t || "").trim(); }, function () { showToast("Tap input box to paste"); }); else showToast("Tap input box to paste"); }); grid.appendChild(pasteBtn);
+    var clrBtn = makeEl("button", "action-btn", "Clear Link"); clrBtn.type = "button"; clrBtn.addEventListener("click", function () { inp.value = ""; SFX.tap(); patchDB({ Link: "" }, "Link cleared"); }); grid.appendChild(clrBtn);
+    var sendBtn = makeEl("button", "action-btn primary full", "Send to Link"); sendBtn.type = "button"; sendBtn.addEventListener("click", function () { var url = inp.value.trim(); if (!url) { SFX.err(); showToast("Enter a link first"); return; } if (url.indexOf("://") === -1 && url.toLowerCase().indexOf("data:") !== 0) url = "https://" + url; SFX.tap(); patchDB({ Link: url }, "Link updated").then(function (ok) { if (ok) closeSheet(); }); }); grid.appendChild(sendBtn);
+    sheetBody.appendChild(grid);
+  });
+
+  document.getElementById("btnDebug").addEventListener("click", function () {
+    SFX.tap(); openSheet("🔎 Debug Viewer", "debug");
+    var rawUrl = String(state.Link || "").trim(), mode = "auto";
+    var seg = makeEl("div", "seg-row"), stage = makeEl("div", "viewer-stage"), noteEl = makeEl("div", "viewer-note", "");
+    [{ id: "auto", label: "Auto" }, { id: "image", label: "Image" }, { id: "video", label: "Video" }, { id: "web", label: "Web (Reklama)" }].forEach(function (m) {
+      var b = makeEl("button", "seg-btn" + (m.id === mode ? " active" : ""), m.label); b.type = "button";
+      b.addEventListener("click", function () { SFX.tap(); mode = m.id; Array.prototype.forEach.call(seg.children, function (el) { el.classList.remove("active"); }); b.classList.add("active"); renderDebugPreview(stage, noteEl, rawUrl, mode); });
+      seg.appendChild(b);
+    });
+    sheetBody.appendChild(seg); sheetBody.appendChild(stage); sheetBody.appendChild(noteEl);
+    renderDebugPreview(stage, noteEl, rawUrl, mode);
+    if (rawUrl) {
+      sheetBody.appendChild(makeEl("div", "data-box url-pill", rawUrl));
+      var grid = makeEl("div", "btn-stack");
+      var copyBtn = makeEl("button", "action-btn", "Copy Link"); copyBtn.type = "button"; copyBtn.addEventListener("click", function () { copyText(rawUrl, "Link copied"); }); grid.appendChild(copyBtn);
+      if (rawUrl.toLowerCase().indexOf("http://") === 0 || rawUrl.toLowerCase().indexOf("https://") === 0) { var openBtn = makeEl("a", "action-btn primary", "Open Full"); openBtn.href = rawUrl; openBtn.target = "_blank"; openBtn.rel = "noopener"; grid.appendChild(openBtn); }
+      var openRek = makeEl("a", "action-btn full", "Open Reklama in Safari"); openRek.href = CONFIG.reklamaUrl; openRek.target = "_blank"; openRek.rel = "noopener"; grid.appendChild(openRek);
+      sheetBody.appendChild(grid);
+    }
+
+    var more = document.createElement("details"); more.className = "debug-more"; more.appendChild(makeEl("summary", "", "Database, Code & Logs"));
+    var pretty = JSON.stringify(state, null, 2); more.appendChild(makeEl("div", "data-box mono", pretty));
+    var dGrid = makeEl("div", "btn-stack");
+    var resetBtn = makeEl("button", "action-btn warn", "Reset cmd -> Empty"); resetBtn.type = "button"; resetBtn.addEventListener("click", function () { SFX.tap(); patchDB({ cmd: "Empty" }, "cmd reset to Empty"); }); dGrid.appendChild(resetBtn);
+    var copyJson = makeEl("button", "action-btn", "Copy JSON"); copyJson.type = "button"; copyJson.addEventListener("click", function () { copyText(pretty, "JSON copied"); }); dGrid.appendChild(copyJson);
+    var otaBtn = makeEl("button", "action-btn primary full", "🚀 Push Shortcut Update"); otaBtn.type = "button"; otaBtn.addEventListener("click", function () { SFX.tap(); openOtaUpdateSheet(); }); dGrid.appendChild(otaBtn);
+    var actBtn = makeEl("button", "action-btn full", "⚡ View Command Activity"); actBtn.type = "button"; actBtn.addEventListener("click", function () { SFX.tap(); openActivitySheet(); }); dGrid.appendChild(actBtn);
+    var pinBtn = makeEl("button", "action-btn full", "Change / Disable Passcode"); pinBtn.type = "button"; pinBtn.addEventListener("click", function () { SFX.tap(); openChangePinSheet(); }); dGrid.appendChild(pinBtn);
+    var runR2 = makeEl("a", "action-btn primary full", "Run R 2 in Shortcuts"); runR2.href = CONFIG.debugShortcutUrl; dGrid.appendChild(runR2);
+    more.appendChild(dGrid);
+    more.appendChild(makeEl("div", "log-title", "Recent Actions"));
+    if (!actionLog.length) more.appendChild(makeEl("div", "row-sub", "No commands sent from this panel yet."));
+    else actionLog.forEach(function (entry) { var row = makeEl("div", "log-row"); row.appendChild(makeEl("span", "", entry.ts + "  " + entry.label)); row.appendChild(makeEl("span", entry.ok ? "ok-tag" : "err-tag", entry.ok ? "OK" : "ERR")); more.appendChild(row); });
+    sheetBody.appendChild(more);
+  });
+
+  syncTimerChips(); syncRepeatUI(); syncLockAppBtn(); syncLinkDependentButtons(); renderCommandTimes();
+  if (getActivePin()) lockAppUI(); else loadStatus(true);
+  setInterval(function () { if (appLocked) return; tickLockTimer(); renderLastSeen(); renderCommandTimes(); }, 1000);
+  setInterval(function () { if (!appLocked && liveOn && document.visibilityState === "visible") loadStatus(false); }, CONFIG.refreshMs);
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") { if (getActivePin()) lockAppUI(); } else if (!appLocked && liveOn) loadStatus(false); });
+  window.addEventListener("pagehide", function () { if (getActivePin()) lockAppUI(); });
+})();
+</script>
+</body>
+</html>
