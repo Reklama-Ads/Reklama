@@ -1448,6 +1448,7 @@ window.onerror = function (msg) {
     var startY = 0, curY = 0, dragging = false;
     function onStart(e) {
       if (!sheetOverlay.classList.contains("open")) return;
+      if (e.target && e.target.closest && e.target.closest('input[type="range"]')) return;
       var inHeader = e.target.closest && (e.target.closest(".grabber") || e.target.closest(".sheet-header"));
       if (!inHeader && sheetBody.scrollTop > 0) return;
       var t = e.touches && e.touches[0]; if (!t) return;
@@ -2138,6 +2139,7 @@ function applyLinkStartToFirebase(sec) {
   var frag = formatFragTime(sec);
   var nextUrl = frag ? (base + "#t=" + frag) : base;
   if (nextUrl === cur) return;
+  state.Link = nextUrl;
   patchDB({ Link: nextUrl }, frag ? ("Link updated (" + frag + ")") : "Removed #t= from Link", { quietSound: true });
 }
   document.getElementById("btnDebug").addEventListener("click", function () {
@@ -2161,9 +2163,14 @@ function applyLinkStartToFirebase(sec) {
       var cb = makeEl("button", "range-chip" + (q.s === 0 ? " active" : ""), q.label);
       cb.type = "button";
       cb.addEventListener("click", function () {
-        SFX.tap(); reklamaStartSec = q.s; slider.value = String(q.s); rangeVal.textContent = formatClock(reklamaStartSec);
+        SFX.tap();
+        reklamaStartSec = q.s;
+        slider.value = String(q.s);
+        rangeVal.textContent = formatClock(reklamaStartSec);
         Array.prototype.forEach.call(chips.children, function (el) { el.classList.remove("active"); });
         cb.classList.add("active");
+        applyLinkStartToFirebase(reklamaStartSec);
+        rawUrl = String(state.Link || "").trim();
         renderDebugPreview(stage, noteEl, rawUrl, mode, reklamaStartSec);
       });
       chips.appendChild(cb);
@@ -2176,6 +2183,8 @@ function applyLinkStartToFirebase(sec) {
       Array.prototype.forEach.call(chips.children, function (el) { el.classList.toggle("active", reklamaStartSec === 0 && el.textContent === "Off"); });
     });
     slider.addEventListener("change", function () {
+      applyLinkStartToFirebase(reklamaStartSec);
+      rawUrl = String(state.Link || "").trim();
       renderDebugPreview(stage, noteEl, rawUrl, mode, reklamaStartSec);
     });
 
