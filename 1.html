@@ -2118,7 +2118,28 @@ window.onerror = function (msg) {
     var sendBtn = makeEl("button", "action-btn primary full", "Send to Link"); sendBtn.type = "button"; sendBtn.addEventListener("click", function () { var url = inp.value.trim(); if (!url) { SFX.err(); showToast("Enter a link first"); return; } if (url.indexOf("://") === -1 && url.toLowerCase().indexOf("data:") !== 0) url = "https://" + url; SFX.tap(); patchDB({ Link: url }, "Link updated").then(function (ok) { if (ok) closeSheet(); }); }); grid.appendChild(sendBtn);
     sheetBody.appendChild(grid);
   });
+  function formatFragTime(sec) {
+  sec = Math.max(0, Math.round(sec || 0));
+  if (!sec) return "";
+  var h = Math.floor(sec / 3600);
+  var m = Math.floor((sec % 3600) / 60);
+  var s = sec % 60;
+  return (h ? (h + "h") : "") + (m ? (m + "m") : "") + (s ? (s + "s") : "");
+}
 
+function applyLinkStartToFirebase(sec) {
+  var cur = String(state.Link || "").trim();
+  if (!cur) {
+    SFX.err();
+    showToast("No Link in Firebase yet");
+    return;
+  }
+  var base = cur.split("#")[0];
+  var frag = formatFragTime(sec);
+  var nextUrl = frag ? (base + "#t=" + frag) : base;
+  if (nextUrl === cur) return;
+  patchDB({ Link: nextUrl }, frag ? ("Link updated (" + frag + ")") : "Removed #t= from Link", { quietSound: true });
+}
   document.getElementById("btnDebug").addEventListener("click", function () {
     SFX.tap(); openSheet("🔎 Debug Viewer", "debug");
     var rawUrl = String(state.Link || "").trim(), mode = "auto", reklamaStartSec = 0;
